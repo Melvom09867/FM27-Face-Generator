@@ -50,6 +50,7 @@ class Job:
     base_age: int | None = None
     rebuild_base: bool = False         # Ausgangsbild fehlt: erst neu erzeugen (gleicher Seed, Ausgangsalter)
     strength: float | None = None      # img2img-Stärke (None = AGING_STRENGTH)
+    face_weight: float | None = None   # Stärke der Gesichts-Erweiterung (None = Einstellung)
 
 
 @dataclass
@@ -171,7 +172,8 @@ class Generator:
         if job.init_image is not None and img2img:
             ref = job.base_image if job.base_image is not None else job.init_image
             if getattr(self.backend, "supports_faceid", False):
-                raw = self.backend.img2img(fp, job.init_image, job.strength or AGING_STRENGTH, face_ref=ref)
+                raw = self.backend.img2img(fp, job.init_image, job.strength or AGING_STRENGTH, face_ref=ref,
+                                           face_weight=job.face_weight)
             else:
                 raw = self.backend.img2img(fp, job.init_image, job.strength or AGING_STRENGTH)
         else:
@@ -360,6 +362,7 @@ def aging_jobs(face: GeneratedFace, ages: list[int], relative: int = 0, personal
         if face.options.hair_text and origin_age is not None:
             # Ausgangsbild ist ein fremdes Bild: sanfter verändern (etwas mehr bei großem Altersabstand)
             job.strength = min(FOREIGN_STRENGTH_MAX, FOREIGN_STRENGTH + 0.006 * abs(age - origin_age))
+            job.face_weight = 0.85  # Gesicht der Vorlage stärker festhalten
         if face.legacy:
             job.prompt_text = reage_prompt(face.prompt.prompt, age, gender)
             job.meta = dict(face.prompt.meta)

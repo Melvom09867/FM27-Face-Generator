@@ -214,7 +214,7 @@ class StableDiffusionWebUIBackend:
         return self._call("txt2img", fp)
 
     def img2img(self, fp: FacePrompt, init: Image.Image, strength: float = 0.5,
-                face_ref: Image.Image | None = None) -> Image.Image:
+                face_ref: Image.Image | None = None, face_weight: float | None = None) -> Image.Image:
         """Erzeugt das Bild ausgehend von einem vorhandenen Gesicht (für Alterungs-Sets).
         face_ref: Ausgangsgesicht für die Gesichts-Erweiterung (IP-Adapter FaceID), falls eingeschaltet."""
         extra = {"init_images": [_b64(init.convert("RGB").resize((self.s.gen_size, self.s.gen_size)))],
@@ -222,18 +222,29 @@ class StableDiffusionWebUIBackend:
         model, lora = self._faceid_models() if (self.s.faceid and face_ref is not None) else ("", "")
         if model:
             from . import faceid
-            unit = faceid.controlnet_unit(model, _b64(face_ref.convert("RGB")), self.s.faceid_weight)
+            unit = faceid.controlnet_unit(model, _b64(face_ref.convert("RGB")), face_weight or self.s.faceid_weight)
             with_face = dict(extra, alwayson_scripts={"ControlNet": {"args": [unit]}})
             fp_face = fp
             if lora:
                 fp_face = FacePrompt(prompt=fp.prompt + f", <lora:{lora}:{faceid.LORA_WEIGHT}>",
                                      negative=fp.negative, seed=fp.seed, meta=fp.meta)
             try:
-                return self._call("img2img", fp_face, with_face)
+                out = self._call("img2img", fp_face, with_face)
+                self.last_settings += f" + FaceID {face_weight or self.s.faceid_weight:.2f}"
+                return out
             except BackendError as exc:
                 # Gesichts-Erweiterung klappt nicht (z. B. InsightFace fehlt in Forge) -> ohne weiter
                 self.faceid_error = str(exc)[:300]
                 self._faceid = ("", "")
+                out = self._call("img2img", fp, extra)
+                self.last_settings += " (FaceID fehlgeschlagen)"
+                return out
+        if self.s.faceid and face_ref is not None:
+            out = self._call("img2img", fp, extra)
+            self.last_settings += " (FaceID nicht gefunden)"
+            self.faceid_error = ("Forge meldet kein FaceID-Modell (ControlNet-Liste). Forge nach dem Download neu "
+                                 "starten; die Datei muss in models\\ControlNet liegen.")
+            return out
         return self._call("img2img", fp, extra)
 
     def _faceid_models(self) -> tuple[str, str]:
