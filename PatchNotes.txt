@@ -29,6 +29,17 @@ Own languages
   placeholders are rejected (English is used there).
 
 
+Improvements (1.8.7.8 rebuilt)
+- Other images: ready portraits are no longer cropped/stretched, hair and expression from the image are kept,
+  hair colour is measured, visible ageing (enough steps, stronger with the face extension).
+- Own images: ageing gets stronger with the distance to the base image – 30 or 35 now look older than 20.
+- Grey rims at ears, cheeks and jaw removed (edge pixels split into person and background, enclosed background gaps
+  at the ear removed; ear studs stay).
+- Tattoos are now actually painted: emphasised and early in the prompt, on clearly visible spots (neck above the
+  collar, below/behind the ear, temple), same spot when ageing. New: "Force tattoo" box.
+- timing.log: settings and strength are now always listed with the right image.
+
+
 Version 1.8.7.7
 ---------------
 - Fixed grey patches next to hair and ears: the cut-out model sometimes treated whole pieces of the grey

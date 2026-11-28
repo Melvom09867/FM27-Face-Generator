@@ -967,7 +967,7 @@ class App(tk.Tk):
             v[key] = tk.DoubleVar(self)
         v["forge_dir"] = tk.StringVar(self)
         for key in ("skin_details", "sharpen", "subfolder_per_country", "overwrite", "forge_autostart", "check_updates",
-                    "update_prereleases", "sd_fast", "faceid"):
+                    "update_prereleases", "sd_fast", "faceid", "force_tattoo"):
             v[key] = tk.BooleanVar(self)
         # Alterungs-Set: Werte überleben den Neuaufbau (Sprache/Farbschema)
         old = getattr(self, "_aging_vals", (0, False))
@@ -1072,6 +1072,7 @@ class App(tk.Tk):
         self._row(t_, 15, t("lbl.strength"), pf)
         tf = ttk.Frame(t_)  # eigene Zeile: lange Übersetzungen haben so Platz
         ttk.Spinbox(tf, from_=14, to=40, textvariable=self.v["tattoo_min_age"], width=4).pack(side="left")
+        ttk.Checkbutton(tf, text=t("chk.force_tattoo"), variable=self.v["force_tattoo"]).pack(side="left", padx=(12, 0))
         self._row(t_, 16, t("lbl.tattoo"), tf, t("hint.pers_short"))
 
     # ------------------------------------------------------------------ Tab: Aussehen
@@ -1748,6 +1749,7 @@ class App(tk.Tk):
         self._oset("personality", f.personality if f.personality in personality_names() else NO_PERS)
         self._oset("personality_strength", f.personality_strength if f.personality_strength in STRENGTHS else "Normal")
         v["tattoo_min_age"].set(f.tattoo_min_age)
+        v["force_tattoo"].set(f.force_tattoo)
         v["list_personality"].set("")
         self._update_styles()
         styles = HAIR_STYLES_FEMALE if f.gender == "Weiblich" else HAIR_STYLES_MALE
@@ -1815,6 +1817,7 @@ class App(tk.Tk):
         f.personality = self._oget("personality", NO_PERS)
         f.personality_strength = self._oget("personality_strength", "Normal")
         f.tattoo_min_age = num("tattoo_min_age", 16)
+        f.force_tattoo = bool(self.v["force_tattoo"].get())
 
         c.output_dir = v["output_dir"].get().strip() or str(settings_mod.default_output_dir())
         c.forge_dir = v["forge_dir"].get().strip()

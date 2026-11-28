@@ -351,6 +351,7 @@ STRINGS = {
     'lang.ask_name': 'Hoe heet de taal? (bijv. Filipino)',
     'lang.imported': "'{name}' geïmporteerd: {ok} teksten overgenomen, {bad} afgewezen (kapot of verkeerde plaatshouders – daar staat Engels).",
     'lang.remove_confirm': "Taal '{name}' verwijderen?",
+    'chk.force_tattoo': 'Tattoo afdwingen',
 }
 
 OPTIONS = {

@@ -351,6 +351,7 @@ STRINGS = {
     'lang.ask_name': 'Apa nama bahasanya? (mis. Filipino)',
     'lang.imported': "'{name}' diimpor: {ok} teks dipakai, {bad} ditolak (rusak atau placeholder salah – di sana dipakai bahasa Inggris).",
     'lang.remove_confirm': "Hapus bahasa '{name}'?",
+    'chk.force_tattoo': 'Paksa tato',
 }
 
 OPTIONS = {

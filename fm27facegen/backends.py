@@ -46,6 +46,12 @@ class BackendSettings:
     timeout: int = 180
 
 
+def plain_prompt(text: str) -> str:
+    """Gewichtungen wie '(tattoo on the neck:1.35)' versteht nur Stable Diffusion – für andere Dienste entfernen."""
+    import re
+    return re.sub(r"\(([^():]+):[0-9.]+\)", r"\1", text)
+
+
 def _b64(img: Image.Image) -> str:
     buf = io.BytesIO()
     img.save(buf, "PNG")
@@ -127,7 +133,7 @@ class PollinationsBackend:
     # -------------------------------------------------------------- Erzeugen
     def generate(self, fp: FacePrompt) -> Image.Image:
         base = self.s.pollinations_url.rstrip("/") + "/"
-        url = base + urllib.parse.quote(fp.prompt, safe="")
+        url = base + urllib.parse.quote(plain_prompt(fp.prompt), safe="")
         params = {
             "width": self.s.gen_size,
             "height": self.s.gen_size,

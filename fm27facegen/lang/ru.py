@@ -351,6 +351,7 @@ STRINGS = {
     'lang.ask_name': 'Как называется язык? (например, Filipino)',
     'lang.imported': "'{name}' импортирован: принято {ok} текстов, отклонено {bad} (ошибки или неверные метки – там будет английский).",
     'lang.remove_confirm': "Удалить язык '{name}'?",
+    'chk.force_tattoo': 'Всегда тату',
 }
 
 OPTIONS = {

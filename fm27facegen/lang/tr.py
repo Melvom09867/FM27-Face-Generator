@@ -351,6 +351,7 @@ STRINGS = {
     'lang.ask_name': 'Dilin adı nedir? (ör. Filipino)',
     'lang.imported': "'{name}' içe aktarıldı: {ok} metin alındı, {bad} reddedildi (bozuk ya da yanlış yer tutucu – orada İngilizce kullanılır).",
     'lang.remove_confirm': "'{name}' dili kaldırılsın mı?",
+    'chk.force_tattoo': 'Dövmeyi zorla',
 }
 
 OPTIONS = {

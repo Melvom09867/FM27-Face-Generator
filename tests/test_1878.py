@@ -230,3 +230,27 @@ def test_foreign_ageing_uses_enough_steps_and_stronger_with_faceid(tmp_path):
     assert "_full_steps" not in p
     be.img2img(build_prompt(FaceOptions(), seed=1), fake_portrait(256), 0.5)  # eigene Bilder: wie bisher
     assert sess.payload["steps"] == 6
+
+
+def test_tattoo_emphasised_visible_and_stable():
+    o = FaceOptions(country="Spanien", personality="Unsportlich (Unsporting)", personality_strength="Deutlich",
+                    age_min=17, age_max=17)
+    fp = build_prompt(o, seed=1254756176)
+    assert ":1.35)" in fp.prompt and "side of the neck" not in fp.prompt.split("(")[0]
+    assert fp.prompt.index("tattoo") < fp.prompt.index("hair")         # weit vorne
+    later = build_prompt(o, seed=1254756176, age=25)
+    assert later.meta["tattoo"] == fp.meta["tattoo"]                      # gleiche Stelle beim Altern
+    forced = FaceOptions(personality="Ausgewogen (Balanced)", force_tattoo=True, tattoo_min_age=16)
+    assert build_prompt(forced, seed=3, age=18).meta["tattoo"]
+    assert not build_prompt(forced, seed=3, age=15).meta["tattoo"]        # erst ab 'Tattoos ab'
+    assert not build_prompt(FaceOptions(personality="Ausgewogen (Balanced)"), seed=3, age=20).meta["tattoo"]
+    from fm27facegen.backends import plain_prompt
+    assert ":1.35" not in plain_prompt(fp.prompt)                         # Online-KI ohne Gewichtung
+
+
+def test_own_ageing_gets_stronger_with_age_gap(tmp_path):
+    gen = Generator(BackendSettings(), ProcessOptions(), tmp_path, backend=Img2Img())
+    f = gen.run_jobs([Job(FaceOptions(age_min=16, age_max=16), seed=9)])[0]
+    jobs = {j.age: j for j in aging_jobs(load_face(f.path), [17, 20, 25, 35])}
+    assert 0.46 <= jobs[17].strength < jobs[20].strength < jobs[25].strength <= jobs[35].strength == 0.60
+    assert jobs[35].strength_faceid == 0.70

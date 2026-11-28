@@ -351,6 +351,7 @@ STRINGS = {
     'lang.ask_name': 'Jak nazywa się język? (np. Filipino)',
     'lang.imported': "Zaimportowano '{name}': przyjęto {ok} tekstów, odrzucono {bad} (uszkodzone lub złe symbole – tam zostaje angielski).",
     'lang.remove_confirm': "Usunąć język '{name}'?",
+    'chk.force_tattoo': 'Wymuś tatuaż',
 }
 
 OPTIONS = {

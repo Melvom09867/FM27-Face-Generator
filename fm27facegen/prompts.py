@@ -175,6 +175,7 @@ class FaceOptions:
     # Fremde Bilder: aus dem Bild erkannte Haare/Merkmale (ersetzt die gewürfelten Haare)
     hair_text: str = ""
     look_text: str = ""
+    force_tattoo: bool = False     # immer ein Tattoo (ab tattoo_min_age), unabhängig von der Persönlichkeit
 
 
 @dataclass
@@ -243,15 +244,37 @@ def _age_phrase(age: int, gender: str) -> str:
     return f"{age}-year-old {noun}"
 
 
+# Tattoo-Stellen, die auf einem Porträt von vorne gut sichtbar sind (Gewicht) – "seitlich am Hals" allein
+# verschwindet oft hinter dem Kragen. Die Stelle hängt nur am Seed: beim Altern bleibt sie gleich.
+TATTOO_SPOTS = [
+    ("visible dark ink tattoo on the front side of the neck just above the collar", 4),
+    ("visible dark ink tattoo on the neck right below the ear", 3),
+    ("small visible tattoo behind the ear running down the neck", 2),
+    ("small visible tattoo next to the eye on the temple", 1),
+]
+TATTOO_WEIGHT = 1.35
+
+
+def tattoo_spot(seed: int) -> str:
+    r = random.Random(seed * 7919 + 17).random() * sum(w for _, w in TATTOO_SPOTS)
+    for text, w in TATTOO_SPOTS:
+        r -= w
+        if r <= 0:
+            return text
+    return TATTOO_SPOTS[0][0]
+
+
 def _age_features(age: int, gender: str) -> list[str]:
     if age <= 17:
         return ["youthful face"]
-    if age <= 24:
+    if age <= 21:
         return []
+    if age <= 24:
+        return ["young adult face, more defined jawline"]
     if age <= 29:
-        return ["adult face"]
+        return ["adult face", "defined mature jawline and cheekbones"]
     if age <= 33:
-        return ["mature adult face", "fine lines around the eyes"]
+        return ["mature adult face", "fine lines around the eyes", "faint forehead lines"]
     if age <= 37:
         return ["mature face", "visible crow's feet", "first grey hairs at the temples" if gender == "male" else "fine wrinkles"]
     return ["weathered mature face", "forehead wrinkles", "greying hair at the temples"]
@@ -394,6 +417,13 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         pers_cues = [c for c in pers_cues if "hair" not in c and "expression" not in c and "gaze" not in c]
     if pers_expr:
         expression = pers_expr
+    # Tattoo: aus der Persönlichkeit gezogen oder erzwungen -> sichtbare Stelle, betont und weit vorne,
+    # sonst malt das Modell es kaum (Lightning, CFG 1,5). Keine neue Zufallszahl aus rng (Reproduzierbarkeit).
+    tattoo = ""
+    wants = any("tattoo" in c for c in pers_cues) or (opts.force_tattoo and age >= int(opts.tattoo_min_age))
+    pers_cues = [c for c in pers_cues if "tattoo" not in c]
+    if wants and age >= int(opts.tattoo_min_age):
+        tattoo = f"({tattoo_spot(seed)}:{TATTOO_WEIGHT})"
     background = BACKGROUNDS.get(opts.background, BACKGROUNDS["Hellgrau (Studio)"])
 
     # --- Trikot-Muster mit Zweitfarbe. Neue Zufallszahl erst NACH allen bisherigen ziehen und einfarbig
@@ -417,6 +447,7 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
     # Kurz halten: Bild-KIs gewichten den Anfang stärker, lange Prompts "verwässern" Details
     segments = [
         "football club media day headshot photo of a " + who,
+        tattoo,
         *pers_cues,
         hair,
         *parts_face,
@@ -441,6 +472,7 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         "alter": age,
         "haare": hair,
         "persoenlichkeit": personality if personality in PERSONALITIES else "",
+        "tattoo": tattoo.strip("()").rsplit(":", 1)[0] if tattoo else "",
     }
     return FacePrompt(prompt=prompt, negative=NEGATIVE_PROMPT, seed=seed, meta=meta)
 

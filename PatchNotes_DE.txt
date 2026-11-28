@@ -29,6 +29,17 @@ Eigene Sprachen
   übernommen; kaputte Texte oder falsche Platzhalter werden verworfen (dort steht Englisch).
 
 
+Nachbesserungen (1.8.7.8 neu gebaut)
+- Fremde Bilder: fertige Porträts werden nicht mehr zugeschnitten/gestreckt, Haare und Mimik aus dem Bild bleiben,
+  Haarfarbe wird gemessen, sichtbares Altern (genug Rechenschritte, mit Gesichts-Erweiterung stärker).
+- Eigene Bilder: Altern wird mit dem Abstand zum Ausgangsbild stärker – 30 oder 35 sehen jetzt älter aus als 20.
+- Graue Ränder an Ohren, Wangen und Kiefer entfernt (Randpixel werden in Person und Hintergrund aufgeteilt,
+  eingeschlossene Hintergrund-Lücken am Ohr entfernt; Ohrstecker bleiben).
+- Tattoos werden jetzt wirklich gemalt: betont und weit vorne im Prompt, an gut sichtbaren Stellen (Hals über dem
+  Kragen, unter/hinter dem Ohr, Schläfe), beim Altern an derselben Stelle. Neu: Haken "Tattoo erzwingen".
+- timing.log: Einstellungen und Stärke stehen jetzt sicher beim richtigen Bild.
+
+
 Version 1.8.7.7
 ---------------
 - Graue Flecken neben Haaren und Ohren behoben: Das Freistellmodell hielt manchmal ganze Stücke des grauen

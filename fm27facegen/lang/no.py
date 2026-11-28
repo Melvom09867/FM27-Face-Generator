@@ -351,6 +351,7 @@ STRINGS = {
     'lang.ask_name': 'Hva heter språket? (f.eks. Filipino)',
     'lang.imported': "'{name}' importert: {ok} tekster tatt med, {bad} avvist (feil eller gale plassholdere – der brukes engelsk).",
     'lang.remove_confirm': "Fjerne språket '{name}'?",
+    'chk.force_tattoo': 'Tving tatovering',
 }
 
 OPTIONS = {

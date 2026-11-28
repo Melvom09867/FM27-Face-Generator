@@ -149,6 +149,7 @@ def _clean_alpha(img: Image.Image, alpha: np.ndarray, face) -> np.ndarray:
         neck[min(h, fy + int(fh * 1.02)): min(h, fy + int(fh * 1.7)), :] = True
         very = np.clip((dist - 5.0) / 5.0, 0.0, 1.0)
         alpha = np.where(neck, alpha * very, alpha)
+        alpha = _unmix_edges(rgb, alpha, face)
     # kleine abgetrennte Inseln entfernen, Kanten leicht glätten
     binary = (alpha > 0.5).astype(np.uint8)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(binary)
@@ -160,6 +161,66 @@ def _clean_alpha(img: Image.Image, alpha: np.ndarray, face) -> np.ndarray:
     alpha = cv2.GaussianBlur(alpha, (3, 3), 0)
     # Kante minimal enger: kaum sichtbare Reste am Rand (der helle Schimmer) verschwinden ganz
     return np.clip((alpha - 0.06) / 0.9, 0.0, 1.0)
+
+
+def _fill_from(src: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """Füllt jedes Pixel mit der Farbe der nächstgelegenen Pixel aus 'mask' (grob, schnell, mehrstufig)."""
+    m = mask.astype(np.float32)
+    out = np.zeros_like(src, dtype=np.float32)
+    have = np.zeros(mask.shape, bool)
+    for k in (5, 11, 23, 47, 95, 191):
+        w = cv2.GaussianBlur(m, (k, k), 0)
+        c = cv2.GaussianBlur(src * m[..., None], (k, k), 0)
+        new = (w > 1e-3) & ~have
+        out[new] = c[new] / w[new, None]
+        have |= new
+    if (~have).any():  # weit weg von allen Masken-Pixeln: deren Durchschnittsfarbe (nie die eigene Farbe!)
+        out[~have] = src[mask].mean(axis=0) if mask.any() else src[~have]
+    return out
+
+
+def _unmix_edges(rgb: np.ndarray, alpha: np.ndarray, face) -> np.ndarray:
+    """Grauer Schimmer an Ohren/Wangen: Randpixel sind eine Mischung aus Person und Hintergrund. Im schmalen
+    Streifen an der Kontur (oberhalb des Kinns) wird geschätzt, wie viel davon wirklich Person ist
+    (Farbe zwischen Hintergrund B und Person F), und die Deckkraft darauf begrenzt."""
+    if face is None or cv2 is None:
+        return alpha
+    fx, fy, fw, fh = face
+    h, w = alpha.shape
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    k = max(3, int(fh * 0.02)) | 1
+    fg = cv2.erode((alpha > 0.95).astype(np.uint8), np.ones((k, k), np.uint8)) > 0
+    bg = alpha < 0.03
+    if fg.sum() < 100 or bg.sum() < 100:
+        return alpha
+    F = _fill_from(lab, fg)
+    B = _fill_from(lab, bg)
+    # Streifen an der Kontur: höchstens ~6 % der Gesichtshöhe nach innen
+    inside = (alpha > 0.5).astype(np.uint8)
+    depth = cv2.distanceTransform(inside, cv2.DIST_L2, 3)
+    band = (alpha > 0.0) & (depth <= max(3.0, fh * 0.08))
+    region = np.zeros((h, w), bool)
+    region[: min(h, fy + int(fh * 1.3)), :] = True
+    ix, iy = int(fw * 0.14), int(fh * 0.12)
+    region[max(fy + iy, 0): fy + fh - iy, max(fx + ix, 0): fx + fw - ix] = False  # Gesicht selbst nie
+    d = F - B
+    dd = (d ** 2).sum(axis=2)
+    valid = dd > 12.0 ** 2  # Person und Hintergrund müssen sich farblich unterscheiden
+    est = np.clip(((lab - B) * d).sum(axis=2) / np.maximum(dd, 1e-3), 0.0, 1.0)
+    est = np.clip((est - 0.08) / 0.92, 0.0, 1.0)
+    use = band & region & valid
+    alpha = np.where(use, np.minimum(alpha, est), alpha)
+    # Eingeschlossene Hintergrund-Lücken (z. B. zwischen Haaransatz und Ohr): farblos und fast wie der
+    # Hintergrund daneben -> weg. Haare (dunkel) und Haut (farbig) liegen weit davon entfernt.
+    chroma = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
+    near_bg = ((np.sqrt(((lab - B) ** 2).sum(axis=2)) < 14) & (chroma < 10) & region).astype(np.uint8)
+    # nur größere Flächen – kleine helle Punkte wie silberne Ohrstecker bleiben
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(near_bg)
+    min_area = (fh * 0.05) ** 2
+    big = [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= min_area]
+    if big:
+        alpha = np.where(np.isin(labels, big), 0.0, alpha)
+    return alpha.astype(np.float32)
 
 
 def _remove_background_simple(img: Image.Image, face: tuple[int, int, int, int] | None) -> Image.Image:

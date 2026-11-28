@@ -26,6 +26,11 @@ DEFAULT_PATTERN = "{land}_{alter}J_{persoenlichkeit}_{seed}"
 OLD_DEFAULT_PATTERNS = ("{land}_{alter}J_{seed}",)  # alte Standardmuster -> werden automatisch umgestellt
 AGING_STRENGTH = 0.5  # img2img-Stärke beim Alterungs-Set (lokal): kleiner = ähnlicher, größer = mehr Alterung
 # Fremde Bilder (echte Fotos, andere Facepacks): sanfter, sonst wird es eine andere Person
+# Eigene Bilder: vom Ausgangsbild aus, Stärke nach Altersabstand (+1 J. ≈ 0,47 · +4 ≈ 0,51 · +10 ≈ 0,58)
+OWN_STRENGTH = 0.46
+OWN_STRENGTH_PER_YEAR = 0.012
+OWN_STRENGTH_MAX = 0.60          # ohne Gesichts-Erweiterung: sonst verändert sich die Person zu stark
+OWN_FACEID_STRENGTH_MAX = 0.70   # mit Gesichts-Erweiterung
 FOREIGN_STRENGTH = 0.42          # ohne Gesichts-Erweiterung
 FOREIGN_STRENGTH_MAX = 0.48
 FOREIGN_FACEID_STRENGTH = 0.55   # mit Gesichts-Erweiterung (die hält das Gesicht fest)
@@ -365,6 +370,11 @@ def aging_jobs(face: GeneratedFace, ages: list[int], relative: int = 0, personal
                   rebuild_base=rebuild)
         if personality and not face.legacy:
             job.options.personality = personality
+        if origin_age is not None and not face.options.hair_text and not face.legacy:
+            # eigenes Bild: Stärke wächst mit dem Abstand zum Ausgangsbild (sonst sieht 35 aus wie 20)
+            gap = abs(age - origin_age)
+            job.strength = min(OWN_STRENGTH_MAX, OWN_STRENGTH + OWN_STRENGTH_PER_YEAR * gap)
+            job.strength_faceid = min(OWN_FACEID_STRENGTH_MAX, OWN_STRENGTH + 0.02 + OWN_STRENGTH_PER_YEAR * gap)
         if face.options.hair_text and origin_age is not None:
             # Ausgangsbild ist ein fremdes Bild: sanfter verändern (etwas mehr bei großem Altersabstand)
             gap = abs(age - origin_age)

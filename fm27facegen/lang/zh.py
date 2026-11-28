@@ -351,6 +351,7 @@ STRINGS = {
     'lang.ask_name': '语言名称是什么？（例如 Filipino）',
     'lang.imported': '已导入“{name}”：采用 {ok} 条，拒绝 {bad} 条（损坏或占位符错误 – 这些处使用英语）。',
     'lang.remove_confirm': '移除语言“{name}”？',
+    'chk.force_tattoo': '强制纹身',
 }
 
 OPTIONS = {
