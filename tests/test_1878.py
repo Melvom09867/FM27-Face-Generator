@@ -182,3 +182,51 @@ def test_foreign_prompt_keeps_hair_and_expression():
     assert "haircut" not in p and "determined expression" not in p
     job_face_strength = __import__("fm27facegen.generator", fromlist=["x"]).FOREIGN_STRENGTH_MAX
     assert job_face_strength < 0.5
+
+
+def test_foreign_ageing_uses_enough_steps_and_stronger_with_faceid(tmp_path):
+    foreign = tmp_path / "foto.png"
+    fake_portrait(300).save(foreign)
+    face = load_face(foreign)
+    a = analyze.Analysis(age=20, hair="curly black hair")
+    use_analysis(face, analyze.options_for(a), 20, analyze.prepare_base(face.image))
+    j20, j35 = aging_jobs(face, [25, 35])
+    assert 0.42 <= j20.strength < j35.strength <= 0.48
+    assert 0.55 <= j20.strength_faceid < j35.strength_faceid <= 0.65
+
+    class Resp:
+        def __init__(self, data):
+            self._d, self.status_code, self.text = data, 200, ""
+
+        def json(self):
+            return self._d
+
+    class Session:
+        def __init__(self):
+            self.payload = None
+
+        def get(self, url, timeout=0):
+            if "model_list" in url:
+                return Resp({"model_list": ["ip-adapter-faceid-plusv2_sdxl"]})
+            if "loras" in url:
+                return Resp([])
+            return Resp({"sd_model_checkpoint": "RealVisXL_V5.0_Lightning"})
+
+        def post(self, url, json=None, timeout=0):
+            if url.endswith("img2img"):
+                self.payload = json
+            import base64, io
+            buf = io.BytesIO()
+            Image.new("RGB", (8, 8)).save(buf, "PNG")
+            return Resp({"images": [base64.b64encode(buf.getvalue()).decode()]})
+
+    sess = Session()
+    be = StableDiffusionWebUIBackend(BackendSettings(faceid=True), session=sess)
+    be.img2img(build_prompt(FaceOptions(), seed=1), fake_portrait(256), j35.strength, face_ref=fake_portrait(256),
+               face_weight=0.85, strength_faceid=j35.strength_faceid, full_steps=True)
+    p = sess.payload
+    assert p["denoising_strength"] == j35.strength_faceid
+    assert p["steps"] * p["denoising_strength"] >= 5.5      # genug echte Rechenschritte
+    assert "_full_steps" not in p
+    be.img2img(build_prompt(FaceOptions(), seed=1), fake_portrait(256), 0.5)  # eigene Bilder: wie bisher
+    assert sess.payload["steps"] == 6

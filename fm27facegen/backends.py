@@ -214,16 +214,19 @@ class StableDiffusionWebUIBackend:
         return self._call("txt2img", fp)
 
     def img2img(self, fp: FacePrompt, init: Image.Image, strength: float = 0.5,
-                face_ref: Image.Image | None = None, face_weight: float | None = None) -> Image.Image:
+                face_ref: Image.Image | None = None, face_weight: float | None = None,
+                strength_faceid: float | None = None, full_steps: bool = False) -> Image.Image:
         """Erzeugt das Bild ausgehend von einem vorhandenen Gesicht (für Alterungs-Sets).
         face_ref: Ausgangsgesicht für die Gesichts-Erweiterung (IP-Adapter FaceID), falls eingeschaltet."""
         extra = {"init_images": [_b64(init.convert("RGB").resize((self.s.gen_size, self.s.gen_size)))],
-                 "denoising_strength": strength}
+                 "denoising_strength": strength, "_full_steps": full_steps}
         model, lora = self._faceid_models() if (self.s.faceid and face_ref is not None) else ("", "")
         if model:
             from . import faceid
             unit = faceid.controlnet_unit(model, _b64(face_ref.convert("RGB")), face_weight or self.s.faceid_weight)
             with_face = dict(extra, alwayson_scripts={"ControlNet": {"args": [unit]}})
+            if strength_faceid:
+                with_face["denoising_strength"] = strength_faceid
             fp_face = fp
             if lora:
                 fp_face = FacePrompt(prompt=fp.prompt + f", <lora:{lora}:{faceid.LORA_WEIGHT}>",
@@ -301,9 +304,15 @@ class StableDiffusionWebUIBackend:
                 payload.update(TURBO_PRESET)
             elif self.s.sd_steps > 12:
                 payload.update(FAST_PRESET)
-        payload.update(extra or {})
+        extra = dict(extra or {})
+        full_steps = extra.pop("_full_steps", False)
+        payload.update(extra)
+        if mode == "img2img" and full_steps and payload.get("denoising_strength"):
+            want = payload["steps"]
+            payload["steps"] = min(40, max(want, round(want / max(0.2, float(payload["denoising_strength"])))))
         self.last_settings = (f"{mode} {payload['width']}px {payload['steps']} Schritte "
-                              f"{payload['sampler_name']}/{payload.get('scheduler', '')} CFG {payload['cfg_scale']}")
+                              + (f"Stärke {payload['denoising_strength']:.2f} " if mode == "img2img" else "")
+                              + f"{payload['sampler_name']}/{payload.get('scheduler', '')} CFG {payload['cfg_scale']}")
         stop = threading.Event()
         if self.progress_cb:
             threading.Thread(target=self._poll_progress, args=(stop,), daemon=True).start()

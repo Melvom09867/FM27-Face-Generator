@@ -26,8 +26,10 @@ DEFAULT_PATTERN = "{land}_{alter}J_{persoenlichkeit}_{seed}"
 OLD_DEFAULT_PATTERNS = ("{land}_{alter}J_{seed}",)  # alte Standardmuster -> werden automatisch umgestellt
 AGING_STRENGTH = 0.5  # img2img-Stärke beim Alterungs-Set (lokal): kleiner = ähnlicher, größer = mehr Alterung
 # Fremde Bilder (echte Fotos, andere Facepacks): sanfter, sonst wird es eine andere Person
-FOREIGN_STRENGTH = 0.36
-FOREIGN_STRENGTH_MAX = 0.42
+FOREIGN_STRENGTH = 0.42          # ohne Gesichts-Erweiterung
+FOREIGN_STRENGTH_MAX = 0.48
+FOREIGN_FACEID_STRENGTH = 0.55   # mit Gesichts-Erweiterung (die hält das Gesicht fest)
+FOREIGN_FACEID_STRENGTH_MAX = 0.65
 
 
 @dataclass
@@ -50,7 +52,9 @@ class Job:
     base_age: int | None = None
     rebuild_base: bool = False         # Ausgangsbild fehlt: erst neu erzeugen (gleicher Seed, Ausgangsalter)
     strength: float | None = None      # img2img-Stärke (None = AGING_STRENGTH)
+    strength_faceid: float | None = None  # Stärke, falls die Gesichts-Erweiterung aktiv ist
     face_weight: float | None = None   # Stärke der Gesichts-Erweiterung (None = Einstellung)
+    settings_text: str = ""            # Forge-Einstellungen dieses Bildes (für timing.log)
 
 
 @dataclass
@@ -173,11 +177,13 @@ class Generator:
             ref = job.base_image if job.base_image is not None else job.init_image
             if getattr(self.backend, "supports_faceid", False):
                 raw = self.backend.img2img(fp, job.init_image, job.strength or AGING_STRENGTH, face_ref=ref,
-                                           face_weight=job.face_weight)
+                                           face_weight=job.face_weight, strength_faceid=job.strength_faceid,
+                                           full_steps=job.strength is not None)
             else:
                 raw = self.backend.img2img(fp, job.init_image, job.strength or AGING_STRENGTH)
         else:
             raw = self.backend.generate(fp)
+        job.settings_text = getattr(self.backend, "last_settings", "")
         return fp, raw
 
     def _finish(self, job: Job, fp: FacePrompt, raw: Image.Image, index: int, t_gen: float) -> GeneratedFace:
@@ -205,7 +211,7 @@ class Generator:
             self._log(path, fp)
         cache_raw(raw, fp.seed, fp.meta.get("alter"))
         timing = {"gen": round(t_gen, 2), "post": round(time.perf_counter() - t0, 2)}
-        _log_timing(path.name, timing, getattr(self.backend, "last_settings", ""))
+        _log_timing(path.name, timing, getattr(job, "settings_text", ""))
         return GeneratedFace(path=path, image=img, prompt=fp, options=copy.deepcopy(job.options), raw=raw,
                              legacy=legacy, timing=timing, base=base, base_age=base_age)
 
@@ -361,7 +367,9 @@ def aging_jobs(face: GeneratedFace, ages: list[int], relative: int = 0, personal
             job.options.personality = personality
         if face.options.hair_text and origin_age is not None:
             # Ausgangsbild ist ein fremdes Bild: sanfter verändern (etwas mehr bei großem Altersabstand)
-            job.strength = min(FOREIGN_STRENGTH_MAX, FOREIGN_STRENGTH + 0.006 * abs(age - origin_age))
+            gap = abs(age - origin_age)
+            job.strength = min(FOREIGN_STRENGTH_MAX, FOREIGN_STRENGTH + 0.006 * gap)
+            job.strength_faceid = min(FOREIGN_FACEID_STRENGTH_MAX, FOREIGN_FACEID_STRENGTH + 0.008 * gap)
             job.face_weight = 0.85  # Gesicht der Vorlage stärker festhalten
         if face.legacy:
             job.prompt_text = reage_prompt(face.prompt.prompt, age, gender)
