@@ -25,6 +25,9 @@ from .prompts import (GENDERS, NEGATIVE_PROMPT, TRANSPARENT_BG, FaceOptions, Fac
 DEFAULT_PATTERN = "{land}_{alter}J_{persoenlichkeit}_{seed}"
 OLD_DEFAULT_PATTERNS = ("{land}_{alter}J_{seed}",)  # alte Standardmuster -> werden automatisch umgestellt
 AGING_STRENGTH = 0.5  # img2img-Stärke beim Alterungs-Set (lokal): kleiner = ähnlicher, größer = mehr Alterung
+# Fremde Bilder (echte Fotos, andere Facepacks): sanfter, sonst wird es eine andere Person
+FOREIGN_STRENGTH = 0.36
+FOREIGN_STRENGTH_MAX = 0.42
 
 
 @dataclass
@@ -46,6 +49,7 @@ class Job:
     base_image: Image.Image | None = None
     base_age: int | None = None
     rebuild_base: bool = False         # Ausgangsbild fehlt: erst neu erzeugen (gleicher Seed, Ausgangsalter)
+    strength: float | None = None      # img2img-Stärke (None = AGING_STRENGTH)
 
 
 @dataclass
@@ -167,9 +171,9 @@ class Generator:
         if job.init_image is not None and img2img:
             ref = job.base_image if job.base_image is not None else job.init_image
             if getattr(self.backend, "supports_faceid", False):
-                raw = self.backend.img2img(fp, job.init_image, AGING_STRENGTH, face_ref=ref)
+                raw = self.backend.img2img(fp, job.init_image, job.strength or AGING_STRENGTH, face_ref=ref)
             else:
-                raw = self.backend.img2img(fp, job.init_image, AGING_STRENGTH)
+                raw = self.backend.img2img(fp, job.init_image, job.strength or AGING_STRENGTH)
         else:
             raw = self.backend.generate(fp)
         return fp, raw
@@ -353,6 +357,9 @@ def aging_jobs(face: GeneratedFace, ages: list[int], relative: int = 0, personal
                   rebuild_base=rebuild)
         if personality and not face.legacy:
             job.options.personality = personality
+        if face.options.hair_text and origin_age is not None:
+            # Ausgangsbild ist ein fremdes Bild: sanfter verändern (etwas mehr bei großem Altersabstand)
+            job.strength = min(FOREIGN_STRENGTH_MAX, FOREIGN_STRENGTH + 0.006 * abs(age - origin_age))
         if face.legacy:
             job.prompt_text = reage_prompt(face.prompt.prompt, age, gender)
             job.meta = dict(face.prompt.meta)
@@ -439,9 +446,9 @@ def load_cached_raw(seed, age) -> Image.Image | None:
 
 def as_init_image(img: Image.Image) -> Image.Image:
     """Fertiges (evtl. transparentes) Bild als Vorlage für img2img: auf hellgrauen Hintergrund legen."""
-    if img.mode == "RGBA":
+    if img.mode in ("RGBA", "LA", "PA") or (img.mode == "P" and "transparency" in img.info):
         bg = Image.new("RGBA", img.size, (200, 200, 200, 255))
-        bg.alpha_composite(img)
+        bg.alpha_composite(img.convert("RGBA"))
         return bg.convert("RGB")
     return img.convert("RGB")
 

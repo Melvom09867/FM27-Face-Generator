@@ -43,27 +43,30 @@ class Analysis:
 # Bildausschnitt: quadratisch um das Gesicht (img2img verzerrt sonst Hochformat-Fotos)
 # ---------------------------------------------------------------------------
 def prepare_base(img: Image.Image) -> Image.Image:
+    """Vorlage für die Alterung. Fertige Porträts (z. B. FaceDrop/Facepacks, fast quadratisch) bleiben komplett,
+    wie sie sind. Nur Hoch-/Querformat-Fotos werden quadratisch um das Gesicht zugeschnitten – immer innerhalb
+    des Bildes (nie gestreckt oder mit Randpixeln aufgefüllt)."""
     from .generator import as_init_image
     from .imaging import detect_face
     rgb = as_init_image(img)
     w, h = rgb.size
+    if 0.85 <= w / h <= 1.18:
+        side = max(w, h)
+        if w == h:
+            return rgb
+        canvas = Image.new("RGB", (side, side), (200, 200, 200))
+        canvas.paste(rgb, ((side - w) // 2, side - h))
+        return canvas
+    side = min(w, h)
     face = detect_face(rgb)
     if face is None:
-        side = min(w, h)
         cx, cy = w / 2, h / 2
     else:
         fx, fy, fw, fh = face
-        side = min(max(fw, fh) * 2.6, max(w, h))
         cx, cy = fx + fw / 2, fy + fh / 2 + fh * 0.12
-    half = side / 2
-    box = [int(round(cx - half)), int(round(cy - half)), int(round(cx + half)), int(round(cy + half))]
-    # Ränder außerhalb des Bildes mit den Randpixeln auffüllen (keine schwarzen Balken)
-    pad = max(0, -box[0], -box[1], box[2] - w, box[3] - h)
-    if pad:
-        arr = np.pad(np.asarray(rgb), ((pad, pad), (pad, pad), (0, 0)), mode="edge")
-        rgb = Image.fromarray(arr)
-        box = [b + pad for b in box]
-    return rgb.crop(tuple(box))
+    left = int(round(min(max(cx - side / 2, 0), w - side)))
+    top = int(round(min(max(cy - side / 2, 0), h - side)))
+    return rgb.crop((left, top, left + side, top + side))
 
 
 # ---------------------------------------------------------------------------
@@ -96,6 +99,49 @@ def skin_tone(img: Image.Image) -> str:
     return next(text for limit, text in SKIN_TEXTS if ita > limit)
 
 
+def hair_color(img: Image.Image) -> str:
+    """Haarfarbe aus dem Bereich über der Stirn messen, z. B. 'black' oder 'dark brown … with blonde tips'."""
+    from .imaging import detect_face
+    if cv2 is None:
+        return ""
+    rgb = img.convert("RGB")
+    face = detect_face(rgb)
+    if face is None:
+        return ""
+    fx, fy, fw, fh = face
+    arr = np.asarray(rgb)
+    y0, y1 = max(0, fy - int(fh * 0.35)), max(0, fy + int(fh * 0.02))
+    x0, x1 = max(0, fx + int(fw * 0.12)), fx + int(fw * 0.88)
+    px = arr[y0:y1, x0:x1].reshape(-1, 3).astype(int)
+    if len(px) < 40:
+        return ""
+    px = px[np.abs(px - 200).max(1) > 12]  # grauen Ersatz-Hintergrund (transparente Bilder) auslassen
+    if len(px) < 40:
+        return ""
+    lab = cv2.cvtColor(px.reshape(-1, 1, 3).astype(np.uint8), cv2.COLOR_RGB2LAB).reshape(-1, 3).astype(float)
+    L = lab[:, 0] * 100 / 255
+    b = lab[:, 2] - 128
+    dark = L <= np.percentile(L, 60)
+    Lm, bm = float(np.median(L[dark])), float(np.median(b[dark]))
+    if Lm < 22:
+        main = "black"
+    elif Lm < 34:
+        main = "dark brown"
+    elif Lm < 48:
+        main = "brown"
+    elif bm < 8 and Lm > 55:
+        main = "grey"
+    elif Lm < 60:
+        main = "light brown"
+    else:
+        main = "blonde"
+    hi = L >= np.percentile(L, 88)
+    if main in ("black", "dark brown", "brown") and float(np.median(L[hi])) - Lm > 35 and float(np.median(b[hi])) > 14 \
+            and hi.mean() > 0.06:
+        return f"{main} hair with blonde tips"
+    return f"{main} hair"
+
+
 # ---------------------------------------------------------------------------
 # Bildbeschreibung (Forge: CLIP-Text und, falls vorhanden, DeepBooru-Stichworte) auswerten
 # ---------------------------------------------------------------------------
@@ -103,6 +149,9 @@ _FEMALE = re.compile(r"\b(woman|women|girl|female|lady|1girl)\b")
 _MALE = re.compile(r"\b(man|men|boy|male|guy|1boy|male focus)\b")
 _AGE_WORDS = [(r"\b(child|kid)\b", 13), (r"\b(teen|teenage|teenager|boy|girl)\b", 17), (r"\byoung (man|woman)\b", 21),
               (r"\b(middle[- ]aged)\b", 40), (r"\b(old|elderly|senior)\b", 60), (r"\b(man|woman)\b", 27)]
+_STOP = {"a", "an", "the", "with", "and", "of", "his", "her", "man", "woman", "boy", "girl", "person", "guy",
+         "young", "teenage", "teen", "old", "player", "footballer", "close", "up", "photo", "portrait", "has", "who",
+         "is", "in", "on", "smiling", "wearing"}
 _HAIR_COLORS = ("black", "dark brown", "brown", "light brown", "blonde", "blond", "red", "ginger", "auburn",
                 "grey", "gray", "white", "silver", "dyed")
 _HAIR_TAGS_KEEP = ("hair", "beard", "stubble", "mustache", "moustache", "goatee", "sideburns", "undercut",
@@ -145,11 +194,20 @@ def parse_caption(caption: str, tags: str = "") -> dict:
         elif len(colors) > 1:
             hair += f" with {colors[1]} highlights"
     else:
-        found = re.findall(r"((?:[a-z-]+ ){0,3}hair(?: with [a-z -]+?)?)(?= and | with |$|,)", first)
-        if found:
-            hair = found[0].strip()
+        # Wörter direkt vor "hair" ("a man with curly black hair" -> "curly black hair"), Füllwörter weg
+        m = re.search(r"((?:[a-z-]+ ){0,4})hair\b(?: with ((?:[a-z-]+ ?){1,3}?)(?= and |,|$| smiling| wearing))?", first)
+        if m:
+            words = [w for w in m.group(1).split() if w not in _STOP]
+            if words:
+                hair = " ".join(words) + " hair" + (f" with {m.group(2).strip()}" if m.group(2) else "")
     out["hair"] = re.sub(r"\s+", " ", hair).replace("blond hair", "blonde hair")
     others = [x for x in hair_tags if not x.endswith(" hair")]
+    # Mimik und Merkmale aus dem Satz übernehmen (sonst lächelt z. B. niemand mehr)
+    for word, cue in (("smil", "smiling"), ("grin", "big smile"), ("braces", "dental braces"),
+                      ("freckle", "freckles"), ("beard", "beard"), ("mustache", "mustache"),
+                      ("moustache", "mustache"), ("earring", "earring")):
+        if word in text and cue not in others:
+            others.append(cue)
     out["look"] = ", ".join(dict.fromkeys(others))[:120]
     return out
 
@@ -172,6 +230,11 @@ def analyze(img: Image.Image, path=None, export=None, fallback: FaceOptions | No
     if parsed.get("age"):
         a.age, a.src["age"] = parsed["age"], SRC_GUESS
     a.hair = parsed.get("hair", "")
+    measured = hair_color(img)  # Farbe direkt aus dem Bild – Bildbeschreibungen nennen sie oft nicht
+    if measured and not any(c in a.hair for c in _HAIR_COLORS):
+        style = a.hair.replace(" hair", "").split(" with ")[0].strip() if a.hair else ""
+        tips = measured.split(" hair", 1)[1]
+        a.hair = " ".join(x for x in (style, measured.split(" hair")[0]) if x) + " hair" + tips
     if a.hair:
         a.src["hair"] = SRC_IMAGE
     look = [x for x in (skin_tone(img), parsed.get("look", "")) if x]

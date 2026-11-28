@@ -388,6 +388,10 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         personality = names[min(int(r_pers * len(names)), len(names) - 1)]
     pers_expr, pers_cues = personality_features(
         personality, gender, age, int(opts.tattoo_min_age), STRENGTHS.get(opts.personality_strength, 2), pers_randoms)
+    if opts.hair_text.strip():
+        # fremdes Bild: Frisur und Ausdruck kommen aus dem Bild – Persönlichkeit nur als Stil, ohne Haar/Mimik
+        pers_expr = ""
+        pers_cues = [c for c in pers_cues if "hair" not in c and "expression" not in c and "gaze" not in c]
     if pers_expr:
         expression = pers_expr
     background = BACKGROUNDS.get(opts.background, BACKGROUNDS["Hellgrau (Studio)"])

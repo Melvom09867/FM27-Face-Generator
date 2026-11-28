@@ -159,3 +159,26 @@ def test_user_language_roundtrip(tmp_path, monkeypatch):
         i18n.set_language("de")
     userlang.remove_language(code)
     assert code not in i18n.LANGUAGES
+
+
+def test_ready_portrait_is_not_cropped_or_stretched():
+    """FaceDrop-/Facepack-Porträt (fast quadratisch, transparent, Palette): bleibt komplett erhalten."""
+    img = Image.new("RGBA", (250, 250), (0, 0, 0, 0))
+    img.paste(fake_portrait(250).convert("RGBA").resize((200, 250)), (25, 0))
+    pal = img.convert("P", palette=Image.Palette.ADAPTIVE)
+    pal.info["transparency"] = 0
+    base = analyze.prepare_base(img)
+    assert base.size == (250, 250)
+    assert np.asarray(base)[5, 5].tolist() == [200, 200, 200]  # Transparenz -> neutraler Hintergrund
+    photo = analyze.prepare_base(Image.new("RGB", (1320, 1585), (90, 20, 20)))
+    assert photo.size == (1320, 1320)  # nur zugeschnitten, nie aufgefüllt
+
+
+def test_foreign_prompt_keeps_hair_and_expression():
+    o = analyze.options_for(analyze.Analysis(age=19, country="Spanien", hair="curly black hair",
+                                             look="smiling, dental braces", personality="Erfolgshungrig (Driven)"))
+    p = build_prompt(o, seed=7, age=27).prompt
+    assert "curly black hair" in p and "smiling" in p
+    assert "haircut" not in p and "determined expression" not in p
+    job_face_strength = __import__("fm27facegen.generator", fromlist=["x"]).FOREIGN_STRENGTH_MAX
+    assert job_face_strength < 0.5
