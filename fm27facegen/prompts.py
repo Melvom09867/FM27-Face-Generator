@@ -273,6 +273,12 @@ def tattoo_spot(seed: int) -> str:
     return TATTOO_SPOTS[0][0]
 
 
+def _is_ink(cue: str) -> bool:
+    """Persönlichkeits-Merkmal wünscht ein Tattoo ("no tattoos …" zählt nicht)."""
+    c = cue.lower().lstrip("( ")
+    return "tattoo" in c and not c.startswith(("no ", "without "))
+
+
 def tattoo_text(seed: int, level: int, forced: bool = False) -> str:
     """Fertiger (gewichteter) Prompt-Teil für ein Tattoo der Stufe 1–3, ggf. mit seltenem Gesichts-Tattoo."""
     level = max(1, min(3, int(level)))
@@ -444,14 +450,17 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         expression = pers_expr
     # Tattoo: aus der Persönlichkeit gezogen oder erzwungen -> sichtbare Stelle, betont und weit vorne,
     # sonst malt das Modell es kaum (Lightning, CFG 1,5). Keine neue Zufallszahl aus rng (Reproduzierbarkeit).
+    # Achtung: gepflegte Persönlichkeiten (z. B. Musterprofi) haben "no tattoos, no jewellery" – das ist KEIN
+    # Tattoo-Wunsch (1.8.7.9-Fehler: jeder bekam ein Tattoo).
     tattoo = ""
-    wants = any("tattoo" in c for c in pers_cues) or (opts.force_tattoo and age >= int(opts.tattoo_min_age))
-    pers_cues = [c for c in pers_cues if "tattoo" not in c]
+    wants = any(_is_ink(c) for c in pers_cues) or (opts.force_tattoo and age >= int(opts.tattoo_min_age))
+    pers_cues = [c for c in pers_cues if not _is_ink(c)]
     if wants and age >= int(opts.tattoo_min_age):
         level = STRENGTHS.get(opts.personality_strength, 2)
         if opts.force_tattoo:
             level = max(level, 2)
         tattoo = tattoo_text(seed, level, forced=opts.force_tattoo)
+        pers_cues = [c for c in pers_cues if "no tattoo" not in c]  # erzwungen schlägt "no tattoos"
     background = BACKGROUNDS.get(opts.background, BACKGROUNDS["Hellgrau (Studio)"])
 
     # --- Trikot-Muster mit Zweitfarbe. Neue Zufallszahl erst NACH allen bisherigen ziehen und einfarbig
