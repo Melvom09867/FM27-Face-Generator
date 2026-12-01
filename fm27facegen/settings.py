@@ -141,7 +141,7 @@ class AppSettings:
     delay: float = 3.0
     subfolder_per_country: bool = False
     overwrite: bool = False
-    list_name_mode: str = "Name"
+    list_name_mode: str = "UID"  # FM ordnet Bilder über die ID zu: Dateiname = ID.png (Name steht in der PNG)
     list_parent_mode: str = "Zufällig"
     list_gender: str = "Männlich"   # Spielerliste: FM exportiert kein Geschlecht -> hier wählen
     aging_ages: str = "16, 20, 25, 30, 34"
@@ -158,7 +158,7 @@ class AppSettings:
     language: str = "de"
     ask_language: bool = True  # Sprachauswahl beim Start zeigen
     moved_from: str = ""       # nur für diese Sitzung: Speicherort wurde beim Start verschoben (Hinweis)
-    version: int = 5  # Version der Einstellungen (für automatische Umstellung nach Updates)
+    version: int = 6  # Version der Einstellungen (für automatische Umstellung nach Updates)
 
 
 def _fill(cls, data: dict):
@@ -215,7 +215,10 @@ def load(path: Path | None = None) -> AppSettings:
         if new is not None and move_output_folder(Path(s.output_dir), new):
             s.moved_from = s.output_dir
             s.output_dir = str(new)
-    s.version = 5
+    if int(raw.get("version", 1) or 1) < 6:
+        # v1.8.7.9: Spielerliste speichert als ID.png (FM ordnet per ID zu), der Name steht im Bild
+        s.list_name_mode = "UID"
+    s.version = 6
     return s
 
 

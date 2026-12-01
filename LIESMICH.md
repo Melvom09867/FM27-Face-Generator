@@ -215,7 +215,7 @@ So bekommt jeder deiner Jugendspieler automatisch ein passendes Gesicht – mit 
 **Im Generator:**
 1. Rechts den Tab **„Spielerliste (FM-Import)“** öffnen → **„Liste laden…“** → **nur eine** der drei Dateien wählen.
 2. Prüfen: Spieler mit **orangem** Land wurden nicht erkannt – markieren und unten bei „Land … setzen“ korrigieren.
-3. **Dateiname** wählen: `Name` (z. B. `Jonas Müller.png`), `UID` oder `Name_UID`.
+3. **Dateiname** wählen: Standard ist `UID` (z. B. `2000123456.png` – FM ordnet per ID zu, der Spielername steht im Bild und wird in der Auswahl angezeigt). Alternativ `Name` oder `Name_UID`.
 4. **„Bei 2. Nationalität“** legt fest, wie Spieler mit zwei Nationalitäten aussehen (siehe Tabelle oben).
 5. **Geschlecht** neben den Knöpfen wählen (FM exportiert es nicht, Standard: Männlich), dann **„Für alle
    generieren“** (oder „Für Auswahl“ / „Nur ohne Bild“). Der Status zeigt ✓ und den Dateinamen.
@@ -486,7 +486,7 @@ Lightning) aktiv haben, „Generier-Größe“ 1024 oder 896. Die Pause zwischen
 |---|---|
 | Lange Wartezeit zwischen den Bildern | Normal ohne Key (Gratis-Limit 45 s). Für mehr Tempo: API-Key eintragen (Tab KI) |
 | „Pollinations hat die Anfrage abgelehnt“ (HTTP 401/403) | API-Key im Tab KI prüfen bzw. eintragen |
-| Merkmale (z. B. Tattoo) fehlen im Bild | Ausprägung „Deutlich“ wählen oder „Neu würfeln“ – die KI setzt nicht jedes Detail jedes Mal um |
+| Merkmale (z. B. Tattoo) fehlen im Bild | Ausprägung „Deutlich“ wählen oder „Neu würfeln“ – die KI setzt nicht jedes Detail jedes Mal um. Zuverlässiger: ein Tattoo-LoRA (Dateiname mit „tattoo“) in Forges `models\\Lora` legen, es wird automatisch genutzt |
 | „Lokale Stable-Diffusion-WebUI nicht erreichbar“ | WebUI läuft nicht oder wurde ohne `--api` gestartet; Adresse prüfen |
 | Gesicht nicht mittig | Zoom/Gesichtshöhe im Tab Ausgabe anpassen oder „Neu würfeln“ |
 | Erstes Bild dauert lange („Einmaliger Download des Freistell-Modells“) | Normal: Beim ersten transparenten Bild wird das KI-Freistellmodell (ca. 170 MB) einmalig geladen und unter `%APPDATA%\FM27FaceGenerator\models` gespeichert |

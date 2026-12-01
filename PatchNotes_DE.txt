@@ -3,6 +3,39 @@ FM27 Face Generator – PatchNotes (Deutsch)
 (English: PatchNotes.txt)
 
 
+Version 1.8.7.9
+---------------
+Altern (neue Technik)
+- Eigene Bilder werden beim Altern nicht mehr nur leicht verändert, sondern im Zielalter NEU gezeichnet (gleicher
+  Seed, gleiche Merkmale). Die Person bleibt über die Gesichts-Erweiterung (FaceID) erkennbar. Dadurch sieht ein
+  30- oder 35-Jähriger jetzt wirklich älter aus. Ohne Gesichts-Erweiterung wird wie bisher gealtert.
+- Deutlichere Altersmerkmale ab 25 (reiferes Gesicht, Falten um die Augen, Stirnfalten, erste graue Haare).
+- Fremde Bilder: mit Gesichts-Erweiterung stärkere Veränderung (Gesicht bleibt über FaceID erhalten).
+
+Tattoos
+- Tattoos in Stufen nach der Ausprägung der Persönlichkeit: Dezent = kleines Tattoo, Normal = mehrere Tattoos
+  am Hals, Deutlich = großflächig tätowierter Hals. Selten kommen Gesichts-Tattoos dazu (auch zufällig).
+- Bilder mit Tattoo werden mit etwas höherem CFG und 2 Schritten mehr gerechnet – sonst lässt ein Lightning-
+  Modell Tattoos meist weg. Liegt in Forge unter models\Lora ein LoRA mit "tattoo" im Dateinamen, wird es
+  automatisch genutzt (im timing.log sichtbar).
+
+Auswahlfelder
+- Alle Auswahlfelder verhalten sich gleich: Reinklicken markiert den Text, Tippen öffnet die Liste beim
+  passenden Eintrag, Enter übernimmt, Tab übernimmt und springt ins nächste Feld, Esc schließt.
+  Ungültige Eingaben springen auf den vorherigen Wert zurück.
+
+Spielerliste: Dateiname = ID
+- Bilder aus der Spielerliste heißen jetzt nur noch ID.png (FM ordnet per ID zu). Der Spielername steht im Bild
+  und wird in der Auswahl unter dem Dateinamen angezeigt. Bisherige Bilder bleiben, wie sie sind.
+- Gibt es ID.png schon, wird gefragt: überschreiben oder diese Spieler überspringen. Auch "Neu würfeln" fragt
+  bei ID-Bildern nach.
+- Altern einer ID.png ersetzt das Bild (FM findet nur diesen Namen); das alte kommt nach
+  Sicherungskopie\Gealtert. Bei mehreren Altern ersetzt das niedrigste, die anderen liegen als ID_25J.png daneben.
+
+Galerie
+- Neue Zeile unter "Zeigen": je ein "Öffnen" unter Speicherort und FaceDrop öffnet den Ordner direkt.
+
+
 Version 1.8.7.8
 ---------------
 Persönlichkeit beim Altern

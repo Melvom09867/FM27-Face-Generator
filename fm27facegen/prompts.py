@@ -244,8 +244,9 @@ def _age_phrase(age: int, gender: str) -> str:
     return f"{age}-year-old {noun}"
 
 
-# Tattoo-Stellen, die auf einem Porträt von vorne gut sichtbar sind (Gewicht) – "seitlich am Hals" allein
-# verschwindet oft hinter dem Kragen. Die Stelle hängt nur am Seed: beim Altern bleibt sie gleich.
+# Tattoos in Stufen – nach Ausprägung der Persönlichkeit (Dezent/Normal/Deutlich). Kleine Tattoos an einer
+# Stelle verschwinden oft hinter dem Kragen oder werden vom Modell weggelassen, deshalb ab "Normal" großflächig am
+# Hals. Stelle und Gesichts-Tattoo hängen nur am Seed (eigener Zufall): beim Altern bleibt alles gleich.
 TATTOO_SPOTS = [
     ("visible dark ink tattoo on the front side of the neck just above the collar", 4),
     ("visible dark ink tattoo on the neck right below the ear", 3),
@@ -253,6 +254,14 @@ TATTOO_SPOTS = [
     ("small visible tattoo next to the eye on the temple", 1),
 ]
 TATTOO_WEIGHT = 1.35
+TATTOO_LEVELS = {
+    1: ("{spot}", 1.35),
+    2: ("several black ink tattoos on the neck clearly visible above the collar", 1.4),
+    3: ("heavily tattooed neck covered in large black ink tattoos above the collar", 1.5),
+}
+FACE_TATTOO = ("small black ink face tattoos on the temple and below the eye", 1.35)
+FACE_TATTOO_CHANCE = {1: 0.0, 2: 0.06, 3: 0.15}  # selten auch zufällig
+FACE_TATTOO_CHANCE_FORCED = 0.2
 
 
 def tattoo_spot(seed: int) -> str:
@@ -264,7 +273,19 @@ def tattoo_spot(seed: int) -> str:
     return TATTOO_SPOTS[0][0]
 
 
+def tattoo_text(seed: int, level: int, forced: bool = False) -> str:
+    """Fertiger (gewichteter) Prompt-Teil für ein Tattoo der Stufe 1–3, ggf. mit seltenem Gesichts-Tattoo."""
+    level = max(1, min(3, int(level)))
+    text, weight = TATTOO_LEVELS[level]
+    out = f"({text.format(spot=tattoo_spot(seed))}:{weight})"
+    chance = max(FACE_TATTOO_CHANCE[level], FACE_TATTOO_CHANCE_FORCED if forced else 0.0)
+    if random.Random(seed * 104729 + 3).random() < chance:
+        out += f", ({FACE_TATTOO[0]}:{FACE_TATTOO[1]})"
+    return out
+
+
 def _age_features(age: int, gender: str) -> list[str]:
+    who = "woman" if gender == "female" else "man"
     if age <= 17:
         return ["youthful face"]
     if age <= 21:
@@ -272,12 +293,16 @@ def _age_features(age: int, gender: str) -> list[str]:
     if age <= 24:
         return ["young adult face, more defined jawline"]
     if age <= 29:
-        return ["adult face", "defined mature jawline and cheekbones"]
+        return [f"(adult face of a {who} in the late twenties:1.15)",
+                "defined mature jawline and cheekbones", "no baby fat"]
     if age <= 33:
-        return ["mature adult face", "fine lines around the eyes", "faint forehead lines"]
+        return [f"(mature face of a {who} in the early thirties:1.25)", "fine lines around the eyes",
+                "faint forehead lines", "slightly weathered skin"]
     if age <= 37:
-        return ["mature face", "visible crow's feet", "first grey hairs at the temples" if gender == "male" else "fine wrinkles"]
-    return ["weathered mature face", "forehead wrinkles", "greying hair at the temples"]
+        return [f"(mature face of a {who} in the mid thirties:1.3)", "visible crow's feet", "forehead lines",
+                "first grey hairs at the temples" if gender == "male" else "fine wrinkles"]
+    return [f"(weathered face of a {who} approaching forty:1.3)", "forehead wrinkles", "deep crow's feet",
+            "greying hair at the temples"]
 
 
 def _facial_hair_pool(age: int) -> dict[str, int]:
@@ -423,7 +448,10 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
     wants = any("tattoo" in c for c in pers_cues) or (opts.force_tattoo and age >= int(opts.tattoo_min_age))
     pers_cues = [c for c in pers_cues if "tattoo" not in c]
     if wants and age >= int(opts.tattoo_min_age):
-        tattoo = f"({tattoo_spot(seed)}:{TATTOO_WEIGHT})"
+        level = STRENGTHS.get(opts.personality_strength, 2)
+        if opts.force_tattoo:
+            level = max(level, 2)
+        tattoo = tattoo_text(seed, level, forced=opts.force_tattoo)
     background = BACKGROUNDS.get(opts.background, BACKGROUNDS["Hellgrau (Studio)"])
 
     # --- Trikot-Muster mit Zweitfarbe. Neue Zufallszahl erst NACH allen bisherigen ziehen und einfarbig
@@ -472,7 +500,7 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         "alter": age,
         "haare": hair,
         "persoenlichkeit": personality if personality in PERSONALITIES else "",
-        "tattoo": tattoo.strip("()").rsplit(":", 1)[0] if tattoo else "",
+        "tattoo": re.sub(r"\(([^():]+):[0-9.]+\)", r"\1", tattoo) if tattoo else "",
     }
     return FacePrompt(prompt=prompt, negative=NEGATIVE_PROMPT, seed=seed, meta=meta)
 

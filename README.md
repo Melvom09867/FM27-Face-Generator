@@ -210,7 +210,7 @@ This gives every youth player a matching face automatically – with their name 
 **In the generator:**
 1. Open the **"Player list (FM import)"** tab on the right → **"Load list…"** → choose **only one** of the three files.
 2. Check: players with an **orange** country weren't recognised – select them and fix the country at the bottom ("set").
-3. Choose the **file name**: `Name` (e.g. `Jonas Müller.png`), `UID` or `Name_UID`.
+3. Choose the **file name**: default is `UID` (e.g. `2000123456.png` – FM matches by ID, the player name is stored in the image and shown in the selection). Alternatively `Name` or `Name_UID`.
 4. **"With 2nd nationality"** controls how players with two nationalities look (see table above).
 5. Choose the **gender** next to the buttons (FM doesn't export it, default: male), then **"Generate for all"**
    (or "For selection" / "Only without image"). The status shows ✓ and the file name.
@@ -478,7 +478,7 @@ Lightning), "Generation size" 1024 or 896. The pause between images now only app
 |---|---|
 | Long waiting time between images | Normal without a key (free limit 45 s). For more speed: enter an API key (AI tab) |
 | "Pollinations rejected the request" (HTTP 401/403) | Check or enter the API key in the AI tab |
-| Features (e.g. tattoo) missing from the image | Choose intensity "Strong" or "Re-roll" – the AI doesn't render every detail every time |
+| Features (e.g. tattoo) missing from the image | Choose intensity "Strong" or "Re-roll" – the AI doesn't render every detail every time. More reliable: put a tattoo LoRA (file name containing "tattoo") into Forge's `models\\Lora`, it is used automatically |
 | "Local Stable Diffusion WebUI not reachable" | WebUI isn't running or was started without `--api`; check the address |
 | Face not centred | Adjust zoom/face height in the Output tab or "Re-roll" |
 | First image takes long ("One-time download of the cut-out model") | Normal: for the first transparent image the AI cut-out model (approx. 170 MB) is downloaded once and stored in `%APPDATA%\FM27FaceGenerator\models` |

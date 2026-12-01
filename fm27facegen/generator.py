@@ -33,8 +33,14 @@ OWN_STRENGTH_MAX = 0.60          # ohne Gesichts-Erweiterung: sonst verändert s
 OWN_FACEID_STRENGTH_MAX = 0.70   # mit Gesichts-Erweiterung
 FOREIGN_STRENGTH = 0.42          # ohne Gesichts-Erweiterung
 FOREIGN_STRENGTH_MAX = 0.48
-FOREIGN_FACEID_STRENGTH = 0.55   # mit Gesichts-Erweiterung (die hält das Gesicht fest)
-FOREIGN_FACEID_STRENGTH_MAX = 0.65
+FOREIGN_FACEID_STRENGTH = 0.62   # mit Gesichts-Erweiterung (die hält das Gesicht fest)
+FOREIGN_FACEID_STRENGTH_MAX = 0.75
+# Eigene Bilder mit Gesichts-Erweiterung: das Bild wird im Zielalter NEU gezeichnet (gleicher Seed, gleiche
+# Merkmale), die Person kommt über FaceID. Bei großem Altersabstand etwas weniger FaceID, sonst hält sie das
+# junge Gesicht fest.
+REDRAW_FACE_WEIGHT = 0.85
+REDRAW_FACE_WEIGHT_PER_YEAR = 0.008
+REDRAW_FACE_WEIGHT_MIN = 0.7
 
 
 @dataclass
@@ -60,6 +66,10 @@ class Job:
     strength_faceid: float | None = None  # Stärke, falls die Gesichts-Erweiterung aktiv ist
     face_weight: float | None = None   # Stärke der Gesichts-Erweiterung (None = Einstellung)
     settings_text: str = ""            # Forge-Einstellungen dieses Bildes (für timing.log)
+    player_name: str | None = None     # Spielername (Spielerliste) – steht in der PNG, Dateiname ist nur die ID
+    backup_old: bool = False           # vorhandene Datei vorher in 'Sicherungskopie' legen (Altern von ID.png)
+    redraw: bool = False               # Alterung: neu zeichnen + FaceID statt img2img (Fallback: img2img)
+    redraw_weight: float | None = None
 
 
 @dataclass
@@ -178,7 +188,13 @@ class Generator:
             job.base_image = self.backend.generate(build_prompt(job.options, seed=job.seed, age=job.base_age))
             job.init_image = job.base_image
             job.rebuild_base = False
-        if job.init_image is not None and img2img:
+        raw = None
+        if job.init_image is not None and img2img and job.redraw and getattr(self.backend, "supports_faceid", False):
+            ref = job.base_image if job.base_image is not None else job.init_image
+            raw = self.backend.face_txt2img(fp, ref, job.redraw_weight or REDRAW_FACE_WEIGHT)
+        if raw is not None:
+            pass
+        elif job.init_image is not None and img2img:
             ref = job.base_image if job.base_image is not None else job.init_image
             if getattr(self.backend, "supports_faceid", False):
                 raw = self.backend.img2img(fp, job.init_image, job.strength or AGING_STRENGTH, face_ref=ref,
@@ -211,14 +227,17 @@ class Generator:
         legacy = bool(job.prompt_text)
         # Ausgangsbild: bei Alterung das übergebene, sonst ist dieses Bild selbst das Ausgangsbild
         base, base_age = (job.base_image, job.base_age) if job.base_image is not None else (raw, fp.meta.get("alter"))
-        save_png(img, path, {META_KEY: face_info(fp, job.options, legacy, base_age), BASE_KEY: encode_base(base)})
-        if job.out_path is None:
+        if job.backup_old and path.is_file():
+            backup_previous(path, path.parent)
+        save_png(img, path, {META_KEY: face_info(fp, job.options, legacy, base_age, job.player_name),
+                             BASE_KEY: encode_base(base)})
+        if job.out_path is None or job.backup_old:
             self._log(path, fp)
         cache_raw(raw, fp.seed, fp.meta.get("alter"))
         timing = {"gen": round(t_gen, 2), "post": round(time.perf_counter() - t0, 2)}
         _log_timing(path.name, timing, getattr(job, "settings_text", ""))
         return GeneratedFace(path=path, image=img, prompt=fp, options=copy.deepcopy(job.options), raw=raw,
-                             legacy=legacy, timing=timing, base=base, base_age=base_age)
+                             legacy=legacy, timing=timing, base=base, base_age=base_age, player_name=job.player_name)
 
     def generate_one(self, face_opts: FaceOptions, index: int = 1, seed: int | None = None) -> GeneratedFace:
         return self.generate_job(Job(options=face_opts, seed=seed), index)
@@ -339,6 +358,36 @@ def aging_name(stem: str, age: int) -> str:
     return f"{stem}_{age}J"
 
 
+def is_id_name(stem: str) -> bool:
+    """Dateiname ist eine FM-ID (Spielerliste, Dateiname = ID.png)."""
+    return stem.isdigit() and len(stem) >= 5
+
+
+BACKUP_DIR = "Sicherungskopie"
+
+
+def backup_previous(path: Path, root: Path) -> Path | None:
+    """Kopie der vorhandenen Datei nach <root>/Sicherungskopie/<Name>_<Alter>J_<Zeit>.png (vor dem Ersetzen)."""
+    import shutil
+    try:
+        age = None
+        with Image.open(path) as im:
+            info = im.info.get(META_KEY)
+        if info:
+            age = json.loads(info).get("age")
+    except Exception:  # noqa: BLE001
+        age = None
+    target_dir = Path(root) / BACKUP_DIR / "Gealtert"
+    try:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        target = target_dir / f"{path.stem}{f'_{age}J' if age else ''}_{stamp}.png"
+        shutil.copy2(path, target)
+        return target
+    except OSError:
+        return None
+
+
 def aging_jobs(face: GeneratedFace, ages: list[int], relative: int = 0, personality: str | None = None) -> list[Job]:
     """Jobs für ein Alterungs-Set: gleicher Seed + gleiche Merkmale, nur das Alter ändert sich.
 
@@ -367,7 +416,7 @@ def aging_jobs(face: GeneratedFace, ages: list[int], relative: int = 0, personal
             continue
         job = Job(options=copy.deepcopy(face.options), seed=face.prompt.seed, age=age,
                   filename=aging_name(stem, age), init_image=origin, base_image=origin, base_age=origin_age,
-                  rebuild_base=rebuild)
+                  rebuild_base=rebuild, player_name=face.player_name)
         if personality and not face.legacy:
             job.options.personality = personality
         if origin_age is not None and not face.options.hair_text and not face.legacy:
@@ -375,6 +424,8 @@ def aging_jobs(face: GeneratedFace, ages: list[int], relative: int = 0, personal
             gap = abs(age - origin_age)
             job.strength = min(OWN_STRENGTH_MAX, OWN_STRENGTH + OWN_STRENGTH_PER_YEAR * gap)
             job.strength_faceid = min(OWN_FACEID_STRENGTH_MAX, OWN_STRENGTH + 0.02 + OWN_STRENGTH_PER_YEAR * gap)
+            job.redraw = True
+            job.redraw_weight = max(REDRAW_FACE_WEIGHT_MIN, REDRAW_FACE_WEIGHT - REDRAW_FACE_WEIGHT_PER_YEAR * gap)
         if face.options.hair_text and origin_age is not None:
             # Ausgangsbild ist ein fremdes Bild: sanfter verändern (etwas mehr bei großem Altersabstand)
             gap = abs(age - origin_age)
@@ -385,6 +436,11 @@ def aging_jobs(face: GeneratedFace, ages: list[int], relative: int = 0, personal
             job.prompt_text = reage_prompt(face.prompt.prompt, age, gender)
             job.meta = dict(face.prompt.meta)
         jobs.append(job)
+    if is_id_name(stem) and jobs:
+        # FM findet das Bild nur unter ID.png -> das niedrigste neue Alter ersetzt es (altes Bild kommt in die
+        # Sicherungskopie), weitere Alter werden wie gewohnt als 'ID_25J.png' daneben gelegt
+        low = min(jobs, key=lambda j: j.age or 0)
+        low.filename, low.out_path, low.backup_old = stem, face.path, True
     return jobs
 
 
@@ -397,11 +453,14 @@ BASE_SIZE = 512
 RAW_CACHE_KEEP = 400  # so viele Rohbilder bleiben im Zwischenspeicher (je ca. 100–300 KB)
 
 
-def face_info(fp: FacePrompt, options: FaceOptions, legacy: bool = False, base_age=None) -> str:
+def face_info(fp: FacePrompt, options: FaceOptions, legacy: bool = False, base_age=None,
+              player_name: str | None = None) -> str:
     """JSON mit allem, was für ein späteres Alterungs-Set nötig ist."""
     data = {"v": 1, "seed": fp.seed, "age": fp.meta.get("alter"), "legacy": legacy,
             "options": asdict(options), "prompt": fp.prompt, "meta": fp.meta,
             "base_age": base_age if base_age is not None else fp.meta.get("alter")}
+    if player_name:
+        data["player"] = player_name
     return json.dumps(data, ensure_ascii=False, default=str)
 
 
@@ -514,6 +573,7 @@ def list_folder_images(base: str | Path, limit: int = 2000) -> list[Path]:
         return []
     subs = [p for p in base.glob("*/*.png")
             if p.parent.name.casefold() not in SKIP_DIRS and not p.parent.name.startswith(("_", "."))]
+    # (Sicherungskopie/Gealtert liegt zwei Ebenen tief und wird von '*/*.png' gar nicht erfasst)
     files = [p for p in base.glob("*.png")] + subs
     files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     return files[:limit]
@@ -565,7 +625,8 @@ def load_face(path: str | Path, fallback: FaceOptions | None = None) -> Generate
                 base_age = options.age_min if options.age_min == options.age_max else None
             return GeneratedFace(path=path, image=image, prompt=fp, options=options,
                                  raw=load_cached_raw(seed, fp.meta.get("alter")), source="metadata", legacy=legacy,
-                                 base=base_img, base_age=int(base_age) if base_age is not None else None)
+                                 base=base_img, base_age=int(base_age) if base_age is not None else None,
+                                 player_name=data.get("player") or None)
         except (ValueError, KeyError, TypeError):
             pass  # beschädigte Infos -> wie Bild ohne Infos behandeln
 

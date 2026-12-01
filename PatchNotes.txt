@@ -3,6 +3,36 @@ FM27 Face Generator – Patch notes (English)
 (Deutsch: PatchNotes_DE.txt)
 
 
+Version 1.8.7.9
+---------------
+Ageing (new technique)
+- Own images are no longer just slightly changed when ageing but redrawn at the target age (same seed, same
+  features). The person stays recognisable via the face extension (FaceID), so a 30 or 35-year-old now really
+  looks older. Without the face extension ageing works as before.
+- Clearer age features from 25 (more mature face, lines around the eyes, forehead lines, first grey hairs).
+- Foreign images: stronger change with the face extension (the face is kept via FaceID).
+
+Tattoos
+- Tattoos in levels by personality intensity: Subtle = small tattoo, Normal = several neck tattoos,
+  Strong = heavily tattooed neck. Rarely face tattoos are added (also randomly).
+- Images with a tattoo use a slightly higher CFG and 2 more steps – otherwise a Lightning model mostly drops
+  tattoos. A LoRA with "tattoo" in its file name in Forge's models\Lora is used automatically (shown in timing.log).
+
+Drop-down fields
+- All drop-downs behave the same: clicking selects the text, typing opens the list at the matching entry, Enter
+  confirms, Tab confirms and moves to the next field, Esc closes. Invalid input returns to the previous value.
+
+Player list: file name = ID
+- Images from the player list are now named ID.png only (FM matches by ID). The player name is stored in the image
+  and shown below the file name in the selection. Existing images stay as they are.
+- If ID.png already exists you are asked: overwrite or skip these players. "Re-roll" also asks for ID images.
+- Ageing an ID.png replaces the image (FM only finds this name); the old one goes to Sicherungskopie\Gealtert.
+  With several ages the lowest replaces it, the others are saved as ID_25J.png next to it.
+
+Gallery
+- New row below "Show": an "Open" button under Save location and under FaceDrop opens the folder directly.
+
+
 Version 1.8.7.8
 ---------------
 Personality when ageing

@@ -192,7 +192,7 @@ def test_foreign_ageing_uses_enough_steps_and_stronger_with_faceid(tmp_path):
     use_analysis(face, analyze.options_for(a), 20, analyze.prepare_base(face.image))
     j20, j35 = aging_jobs(face, [25, 35])
     assert 0.42 <= j20.strength < j35.strength <= 0.48
-    assert 0.55 <= j20.strength_faceid < j35.strength_faceid <= 0.65
+    assert 0.62 <= j20.strength_faceid < j35.strength_faceid <= 0.75
 
     class Resp:
         def __init__(self, data):
@@ -236,7 +236,7 @@ def test_tattoo_emphasised_visible_and_stable():
     o = FaceOptions(country="Spanien", personality="Unsportlich (Unsporting)", personality_strength="Deutlich",
                     age_min=17, age_max=17)
     fp = build_prompt(o, seed=1254756176)
-    assert ":1.35)" in fp.prompt and "side of the neck" not in fp.prompt.split("(")[0]
+    assert "heavily tattooed neck" in fp.prompt and ":1.5)" in fp.prompt
     assert fp.prompt.index("tattoo") < fp.prompt.index("hair")         # weit vorne
     later = build_prompt(o, seed=1254756176, age=25)
     assert later.meta["tattoo"] == fp.meta["tattoo"]                      # gleiche Stelle beim Altern
@@ -245,7 +245,7 @@ def test_tattoo_emphasised_visible_and_stable():
     assert not build_prompt(forced, seed=3, age=15).meta["tattoo"]        # erst ab 'Tattoos ab'
     assert not build_prompt(FaceOptions(personality="Ausgewogen (Balanced)"), seed=3, age=20).meta["tattoo"]
     from fm27facegen.backends import plain_prompt
-    assert ":1.35" not in plain_prompt(fp.prompt)                         # Online-KI ohne Gewichtung
+    assert ":1.5" not in plain_prompt(fp.prompt)                         # Online-KI ohne Gewichtung
 
 
 def test_own_ageing_gets_stronger_with_age_gap(tmp_path):

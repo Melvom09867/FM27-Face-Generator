@@ -21,7 +21,7 @@ from PIL import Image
 from .i18n import t
 from .prompts import FacePrompt
 
-USER_AGENT = "FM27-FaceGenerator/1.8.7.8"
+USER_AGENT = "FM27-FaceGenerator/1.8.7.9"
 
 
 class BackendError(RuntimeError):
@@ -186,6 +186,11 @@ FAST_PRESET = {"steps": 6, "cfg_scale": 1.5, "sampler_name": "DPM++ SDE", "sched
 # Schnell-Modus: 'DPM++ SDE' rechnet jeden Schritt doppelt – 'Euler' + 'SGM Uniform' (Empfehlung für
 # SDXL-Lightning) braucht pro Schritt nur eine Rechnung, das KI-Bild ist damit etwa doppelt so schnell.
 TURBO_PRESET = {"steps": 6, "cfg_scale": 1.5, "sampler_name": "Euler", "scheduler": "SGM Uniform"}
+# Bilder mit Tattoo: bei CFG 1,5 folgt ein Lightning-Modell dem Prompt kaum – Details wie Tattoos fallen weg.
+# Etwas höher (mehr gilt bei Lightning als überzeichnet) + 2 Schritte mehr, kostet kaum Zeit.
+TATTOO_CFG = 2.3
+TATTOO_STEPS = 8
+TATTOO_LORA_WEIGHT = 0.7  # eigenes Tattoo-LoRA (Dateiname enthält "tattoo") in models\Lora wird automatisch genutzt
 
 
 def is_fast_model(model_name: str) -> bool:
@@ -206,6 +211,7 @@ class StableDiffusionWebUIBackend:
         self.progress_cb: Callable[[float], None] | None = None  # echter Fortschritt 0..1 (für den Ladebalken)
         self._faceid: tuple[str, str] | None = None  # (ControlNet-Modell, LoRA-Name) – einmal abgefragt
         self.faceid_error = ""                        # letzter Fehler der Gesichts-Erweiterung (Hinweis)
+        self._tattoo_lora: str | None = None          # Name eines Tattoo-LoRAs in Forge ("" = keins)
 
     def _active_model(self) -> str:
         if self._model is None:
@@ -218,6 +224,44 @@ class StableDiffusionWebUIBackend:
 
     def generate(self, fp: FacePrompt) -> Image.Image:
         return self._call("txt2img", fp)
+
+    def face_txt2img(self, fp: FacePrompt, face_ref: Image.Image, face_weight: float) -> Image.Image | None:
+        """Neues Bild (txt2img) im Zielalter, die Person kommt über die Gesichts-Erweiterung (FaceID).
+        So darf das Modell das Gesicht wirklich älter zeichnen – bei img2img werden Form und Proportionen des
+        Ausgangsbildes mitgenommen. None = Erweiterung aus/nicht installiert/fehlgeschlagen (-> img2img)."""
+        if not self.s.faceid:
+            return None
+        model, lora = self._faceid_models()
+        if not model:
+            self.faceid_error = ("Forge meldet kein FaceID-Modell (ControlNet-Liste). Forge nach dem Download neu "
+                                 "starten; die Datei muss in models\\ControlNet liegen.")
+            return None
+        from . import faceid
+        unit = faceid.controlnet_unit(model, _b64(face_ref.convert("RGB")), face_weight)
+        fp_face = fp
+        if lora:
+            fp_face = FacePrompt(prompt=fp.prompt + f", <lora:{lora}:{faceid.LORA_WEIGHT}>",
+                                 negative=fp.negative, seed=fp.seed, meta=fp.meta)
+        try:
+            out = self._call("txt2img", fp_face, {"alwayson_scripts": {"ControlNet": {"args": [unit]}}})
+        except BackendError as exc:
+            self.faceid_error = str(exc)[:300]
+            self._faceid = ("", "")
+            return None
+        self.last_settings += f" + FaceID {face_weight:.2f} (neu gezeichnet)"
+        return out
+
+    def _tattoo_lora_name(self) -> str:
+        if self._tattoo_lora is None:
+            self._tattoo_lora = ""
+            try:
+                r = self.http.get(self.s.sd_url.rstrip("/") + "/sdapi/v1/loras", timeout=10)
+                if r.status_code == 200:
+                    self._tattoo_lora = next((str(x.get("name", "")) for x in r.json()
+                                              if "tattoo" in str(x.get("name", "")).lower()), "")
+            except Exception:  # noqa: BLE001
+                pass
+        return self._tattoo_lora
 
     def img2img(self, fp: FacePrompt, init: Image.Image, strength: float = 0.5,
                 face_ref: Image.Image | None = None, face_weight: float | None = None,
@@ -310,6 +354,16 @@ class StableDiffusionWebUIBackend:
                 payload.update(TURBO_PRESET)
             elif self.s.sd_steps > 12:
                 payload.update(FAST_PRESET)
+        tattoo = bool((fp.meta or {}).get("tattoo"))
+        if tattoo:
+            if is_fast_model(self._active_model()):
+                payload["cfg_scale"] = max(float(payload["cfg_scale"]), TATTOO_CFG)
+                payload["steps"] = max(int(payload["steps"]), TATTOO_STEPS)
+            # 'text'/'logo' im Negativ-Prompt unterdrückt bei höherem CFG auch Schrift-Tattoos
+            payload["negative_prompt"] = payload["negative_prompt"].replace("text, ", "")
+            lora = self._tattoo_lora_name()
+            if lora:
+                payload["prompt"] += f", <lora:{lora}:{TATTOO_LORA_WEIGHT}>"
         extra = dict(extra or {})
         full_steps = extra.pop("_full_steps", False)
         payload.update(extra)
@@ -318,7 +372,9 @@ class StableDiffusionWebUIBackend:
             payload["steps"] = min(40, max(want, round(want / max(0.2, float(payload["denoising_strength"])))))
         self.last_settings = (f"{mode} {payload['width']}px {payload['steps']} Schritte "
                               + (f"Stärke {payload['denoising_strength']:.2f} " if mode == "img2img" else "")
-                              + f"{payload['sampler_name']}/{payload.get('scheduler', '')} CFG {payload['cfg_scale']}")
+                              + f"{payload['sampler_name']}/{payload.get('scheduler', '')} CFG {payload['cfg_scale']}"
+                              + (" Tattoo" + (f"-LoRA {self._tattoo_lora}" if self._tattoo_lora else "")
+                                 if tattoo else ""))
         stop = threading.Event()
         if self.progress_cb:
             threading.Thread(target=self._poll_progress, args=(stop,), daemon=True).start()

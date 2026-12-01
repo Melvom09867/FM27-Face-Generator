@@ -28,7 +28,7 @@ from .data import COUNTRIES, ETHNICITIES, load_user_overrides
 from .forge import ForgeManager, api_enabled, find_launcher
 from .update import check_latest, should_notify
 from .generator import (GeneratedFace, Generator, Job, RenameError, aging_jobs, face_age, list_folder_images,
-                        use_analysis,
+                        is_id_name, use_analysis,
                         load_face, parse_ages, rename_face, safe_filename, search_key, trash_files)
 from .i18n import LANGUAGES, country, ethnicity, get_language, language_label, opt, personality, set_language, t
 from .personality import NONE as NO_PERS, PERSONALITIES, RANDOM as RANDOM_PERS, STRENGTHS, personality_names
@@ -167,6 +167,7 @@ class LanguageDialog(tk.Toplevel):
                           width=max(len(x) for x in self.labels.values()) + 2, height=20)
         cb.grid(row=1, column=1, sticky="ew")
         cb.bind("<<ComboboxSelected>>", lambda e: self._retranslate())
+        make_searchable(cb)
         self.chk = ttk.Checkbutton(frm, variable=self.dont_ask)
         self.chk.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         tools = ttk.Frame(frm)
@@ -358,14 +359,18 @@ class AnalysisDialog:
         ttk.Label(edit, text=t("ana.col.age")).grid(row=0, column=1, sticky="w")
         ttk.Spinbox(edit, from_=14, to=45, textvariable=self.v_age, width=5).grid(row=0, column=2, sticky="w")
         ttk.Label(edit, text=t("ana.col.gender")).grid(row=0, column=3, sticky="w", padx=(12, 0))
-        ttk.Combobox(edit, textvariable=self.v_gender, values=[opt("gender", g) for g in GENDERS],
-                     state="readonly", width=12).grid(row=0, column=4, sticky="w")
+        gcb = ttk.Combobox(edit, textvariable=self.v_gender, values=[opt("gender", g) for g in GENDERS], width=12)
+        gcb.grid(row=0, column=4, sticky="w")
+        make_searchable(gcb)
         names = sorted(self.countries, key=str.casefold)
         ttk.Label(edit, text=t("ana.col.country")).grid(row=1, column=1, sticky="w")
-        ttk.Combobox(edit, textvariable=self.v_country, values=names, width=18).grid(row=1, column=2, sticky="w")
+        ccb = ttk.Combobox(edit, textvariable=self.v_country, values=names, width=18)
+        ccb.grid(row=1, column=2, sticky="w")
+        make_searchable(ccb)
         ttk.Label(edit, text=t("ana.col.country2")).grid(row=1, column=3, sticky="w", padx=(12, 0))
-        ttk.Combobox(edit, textvariable=self.v_country2, values=["—"] + names, width=22).grid(row=1, column=4,
-                                                                                             sticky="w")
+        c2cb = ttk.Combobox(edit, textvariable=self.v_country2, values=["—"] + names, width=22)
+        c2cb.grid(row=1, column=4, sticky="w")
+        make_searchable(c2cb)
         ttk.Label(edit, text=t("ana.col.hair")).grid(row=2, column=1, sticky="w")
         ttk.Entry(edit, textvariable=self.v_hair, width=60).grid(row=2, column=2, columnspan=3, sticky="ew")
         self.caption = ttk.Label(edit, style="Hint.TLabel", wraplength=560, justify="left")
@@ -611,6 +616,120 @@ class SuggestList:
         self.on_choose(cb, label)
 
 
+def make_searchable(cb: ttk.Combobox, strict: bool = True, on_commit: Callable[[], None] | None = None) -> None:
+    """Einheitliches Verhalten für alle Auswahlfelder außerhalb der Hauptmaske (gleiches Verhalten wie dort):
+    Reinklicken markiert den Text, Tippen filtert und öffnet die Liste beim passenden Eintrag, ↑/↓ wählt,
+    Enter übernimmt, Tab übernimmt und springt ins nächste Feld, Esc schließt.
+    strict=False: freie Eingabe erlaubt (z. B. Modellname) – übernommen wird nur ein markierter Listeneintrag."""
+    # Die volle Liste kann sich ändern (z. B. Karrieren, Vereine) -> beim Betreten des Feldes neu merken
+    state = {"last": cb.get(), "list": None, "all": list(cb["values"]), "filtered": False}
+    cb.configure(state="normal")
+
+    def values() -> list[str]:
+        return [str(v) for v in state["all"]]
+
+    def enter(_e) -> None:
+        if not state["filtered"]:
+            state["all"] = list(cb["values"])
+            state["last"] = cb.get()
+        cb.after_idle(lambda: (cb.selection_range(0, "end"), cb.icursor("end")))
+
+    def chosen(_cb, label: str) -> None:
+        cb.set(label)
+        commit(from_list=True)
+
+    def lst() -> SuggestList:
+        if state["list"] is None:
+            state["list"] = SuggestList(cb.winfo_toplevel(), chosen)
+        return state["list"]
+
+    def best(text: str) -> str | None:
+        text = text.strip().casefold()
+        if not text:
+            return None
+        vals = values()
+        for test in (lambda v: v.casefold() == text, lambda v: v.casefold().startswith(text),
+                     lambda v: text in v.casefold()):
+            hit = next((v for v in vals if test(v)), None)
+            if hit:
+                return hit
+        return None
+
+    def commit(from_list: bool = False) -> None:
+        sl = state["list"]
+        picked = sl.current() if (sl is not None and sl.cb is cb and not from_list) else None
+        if sl is not None:
+            sl.hide()
+        text = picked or cb.get()
+        if strict:
+            text = text if text in values() else (best(text) or state["last"])
+        cb["values"] = state["all"]
+        state["filtered"] = False
+        if text != cb.get():
+            cb.set(text)
+        changed = text != state["last"]
+        state["last"] = text
+        try:
+            cb.selection_range(0, "end")
+            cb.icursor("end")
+        except tk.TclError:
+            pass
+        if changed:
+            cb.event_generate("<<ComboboxSelected>>")
+            if on_commit:
+                on_commit()
+
+    def on_key(e):
+        if e.keysym in ("Up", "Down", "Return", "KP_Enter", "Escape", "Tab", "ISO_Left_Tab", "Shift_L", "Shift_R",
+                        "Control_L", "Control_R", "Alt_L", "Alt_R") or (e.state & 0x4):
+            return
+        text = cb.get().strip().casefold()
+        vals = values()
+        starts = [v for v in vals if v.casefold().startswith(text)]
+        hits = starts + [v for v in vals if text in v.casefold() and v not in starts]
+        shown = hits or vals
+        cb["values"] = shown
+        state["filtered"] = True
+        lst().show(cb, shown, hits[0] if text and hits else None)
+
+    def nav(step: int) -> str:
+        sl = lst()
+        if sl.cb is not cb or not sl.visible():
+            cur = cb.get()
+            sl.show(cb, values(), cur if cur in values() else None)
+        else:
+            sl.move(step)
+        return "break"
+
+    def esc(_e):
+        if state["list"] is not None:
+            state["list"].hide()
+        return "break"
+
+    def focus_out(_e):
+        def check():
+            try:
+                focus = str(cb.tk.call("focus"))
+            except tk.TclError:
+                return
+            sl = state["list"]
+            if focus == str(cb) or (sl is not None and sl.owns(focus)):
+                return
+            commit()
+        cb.after(120, check)
+
+    cb.bind("<KeyRelease>", on_key)
+    cb.bind("<Return>", lambda e: (commit(), "break")[1])
+    cb.bind("<KP_Enter>", lambda e: (commit(), "break")[1])
+    cb.bind("<Tab>", lambda e: commit())  # kein "break": Tab springt danach ins nächste Feld
+    cb.bind("<Down>", lambda e: nav(1))
+    cb.bind("<Up>", lambda e: nav(-1))
+    cb.bind("<Escape>", esc)
+    cb.bind("<FocusIn>", enter)
+    cb.bind("<FocusOut>", focus_out, add="+")
+    cb.bind("<<ComboboxSelected>>", lambda e: state.__setitem__("last", cb.get()), add="+")
+
+
 # ====================================================================== Hauptfenster
 class App(tk.Tk):
     # Galerie-Daten des gerade sichtbaren Tabs ('Neu erstellt' oder 'Galerie')
@@ -762,13 +881,12 @@ class App(tk.Tk):
     # ---- Auswahlfelder: intern Schlüssel, angezeigt Übersetzung
     def _ocombo(self, parent, var: str, keys, labeler: Callable[[str], str], width: int = 30,
                 editable: bool = False) -> ttk.Combobox:
-        cb = ttk.Combobox(parent, textvariable=self.v[var], state="normal" if editable else "readonly", width=width)
+        # Alle Auswahlfelder verhalten sich gleich (wie die Länderfelder): Reinklicken markiert den Text,
+        # Tippen öffnet die Liste beim passenden Eintrag, Enter übernimmt, Tab übernimmt + nächstes Feld.
+        cb = ttk.Combobox(parent, textvariable=self.v[var], state="normal", width=width)
         self.ocb[var] = cb
         self._set_options(var, keys, labeler)
-        if editable:
-            self._bind_search_field(cb, var)
-        else:
-            self._bind_typeahead(cb, var)
+        self._bind_search_field(cb, var)
         return cb
 
     # ---- Tastatur: tippen + Enter
@@ -828,6 +946,7 @@ class App(tk.Tk):
         cb.bind("<KeyRelease>", lambda e: self._filter_country(e, var))
         cb.bind("<Return>", lambda e: self._confirm_country(var))
         cb.bind("<KP_Enter>", lambda e: self._confirm_country(var))
+        cb.bind("<Tab>", lambda e: (self._confirm_country(var), None)[1])  # übernehmen, dann nächstes Feld
         cb.bind("<Down>", lambda e: self._list_nav(cb, 1, var))
         cb.bind("<Up>", lambda e: self._list_nav(cb, -1, var))
         cb.bind("<Escape>", lambda e: self._unpost_list(cb) or "break")
@@ -944,6 +1063,8 @@ class App(tk.Tk):
     def _oset(self, var: str, key: str) -> None:
         k2l, _, keys = self.omap[var]
         self.v[var].set(k2l.get(key, k2l[keys[0]] if keys else ""))
+        if key in k2l:
+            self._olast[var] = key
 
     def _oget(self, var: str, default: str = "") -> str:
         _, l2k, _ = self.omap[var]
@@ -953,6 +1074,7 @@ class App(tk.Tk):
         v = self.v = {}
         self.omap: dict[str, tuple[dict, dict, list]] = {}
         self.ocb: dict[str, ttk.Combobox] = {}
+        self._olast: dict[str, str] = {}  # letzter gültiger Wert je Auswahlfeld (ungültige Eingabe -> zurück)
         for key in ("country", "second_country", "parent_mode", "ethnicity", "gender", "hair_color", "hair_style",
                     "facial_hair", "expression", "clothing", "shirt_color", "background", "extra_prompt",
                     "shirt_color2", "shirt_pattern", "club_preset",
@@ -1096,9 +1218,10 @@ class App(tk.Tk):
         self._row(t_, 8, t("lbl.shirt2"), self.color2_cb)
         cf = ttk.Frame(t_)
         cf.columnconfigure(0, weight=1)
-        self.club_cb = ttk.Combobox(cf, textvariable=v["club_preset"], state="readonly", width=28)
+        self.club_cb = ttk.Combobox(cf, textvariable=v["club_preset"], width=28)
         self.club_cb.grid(row=0, column=0, columnspan=2, sticky="ew")
         self.club_cb.bind("<<ComboboxSelected>>", lambda e: self._apply_club_preset())
+        make_searchable(self.club_cb)
         ttk.Button(cf, text=t("btn.save_preset"), command=self._save_club_preset).grid(row=1, column=0, sticky="ew",
                                                                                        pady=(3, 0))
         ttk.Button(cf, text=t("btn.delete"), command=self._delete_club_preset).grid(row=1, column=1, sticky="ew",
@@ -1114,7 +1237,7 @@ class App(tk.Tk):
     # ---- Trikot: Muster und Vereins-Vorlagen
     def _update_pattern(self) -> None:
         plain = self._oget("shirt_pattern", "Einfarbig") == "Einfarbig"
-        self.color2_cb.configure(state="disabled" if plain else "readonly")
+        self.color2_cb.configure(state="disabled" if plain else "normal")
 
     def _refresh_club_presets(self, select: str = "") -> None:
         names = sorted(self.cfg.club_presets, key=str.casefold)
@@ -1198,8 +1321,9 @@ class App(tk.Tk):
         self._row(t_, 0, t("lbl.backend"), backend_cb, t("hint.backend"))
         ttk.Label(t_, text="Pollinations", style="Head.TLabel").grid(row=2, column=0, sticky="w", padx=8, pady=(10, 0))
         self._row(t_, 3, t("lbl.address"), ttk.Entry(t_, textvariable=v["pollinations_url"]))
-        self._row(t_, 4, t("lbl.model"), ttk.Combobox(t_, textvariable=v["pollinations_model"],
-                                                      values=["flux", "turbo", "kontext", "gptimage"]))
+        pm_cb = ttk.Combobox(t_, textvariable=v["pollinations_model"], values=["flux", "turbo", "kontext", "gptimage"])
+        make_searchable(pm_cb, strict=False)
+        self._row(t_, 4, t("lbl.model"), pm_cb)
         self._row(t_, 5, t("lbl.apikey"), ttk.Entry(t_, textvariable=v["pollinations_token"], show="•"),
                   t("hint.apikey"))
         ttk.Label(t_, text=t("head.local"), style="Head.TLabel").grid(row=7, column=0, columnspan=2, sticky="w",
@@ -1229,8 +1353,9 @@ class App(tk.Tk):
         self.forge_status.grid(row=12, column=0, columnspan=2, sticky="w", padx=8)
         ttk.Label(t_, text=t("head.general"), style="Head.TLabel").grid(row=13, column=0, sticky="w", padx=8,
                                                                        pady=(10, 0))
-        self._row(t_, 14, t("lbl.gen_size"), ttk.Combobox(t_, textvariable=v["gen_size"], values=[512, 768, 1024],
-                                                          width=6), t("hint.gen_size"))
+        gs_cb = ttk.Combobox(t_, textvariable=v["gen_size"], values=[512, 768, 1024], width=6)
+        make_searchable(gs_cb, strict=False)
+        self._row(t_, 14, t("lbl.gen_size"), gs_cb, t("hint.gen_size"))
         self._row(t_, 16, t("lbl.delay"), ttk.Spinbox(t_, from_=0, to=60, textvariable=v["delay"], width=6))
         ttk.Checkbutton(t_, style="Wrap.TCheckbutton", text=t("chk.sd_fast"), variable=v["sd_fast"]).grid(
             row=17, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
@@ -1484,15 +1609,21 @@ class App(tk.Tk):
         self.head_folder = ttk.Frame(head)
         src = ttk.Frame(self.head_folder)
         src.pack(fill="x", pady=(0, 4))
-        ttk.Label(src, text=t("gal.source")).pack(side="left")
+        # Zeile 1: Zeigen ( ) Speicherort ( ) FaceDrop [Karriere]; Zeile 2: je ein "Öffnen" unter der Auswahl
+        ttk.Label(src, text=t("gal.source")).grid(row=0, column=0, sticky="w")
         self.v["gal_source"].set(self.gal_src)
         ttk.Radiobutton(src, text=t("gal.src_own"), value="own", variable=self.v["gal_source"],
-                        command=self._on_gal_source).pack(side="left", padx=(6, 0))
+                        command=self._on_gal_source).grid(row=0, column=1, sticky="w", padx=(6, 0))
         self.fd_radio = ttk.Radiobutton(src, text="FaceDrop", value="fd", variable=self.v["gal_source"],
                                         command=self._on_gal_source)
-        self.fd_radio.pack(side="left", padx=(6, 0))
-        self.career_cb = ttk.Combobox(src, textvariable=self.v["fd_career"], state="readonly", width=24)
+        self.fd_radio.grid(row=0, column=2, sticky="w", padx=(6, 0))
+        ttk.Button(src, text=t("btn.open"), command=self._open_own_folder).grid(row=1, column=1, sticky="w",
+                                                                               padx=(6, 0), pady=(2, 0))
+        self.fd_open_btn = ttk.Button(src, text=t("btn.open"), command=self._open_fd_folder)
+        self.fd_open_btn.grid(row=1, column=2, sticky="w", padx=(6, 0), pady=(2, 0))
+        self.career_cb = ttk.Combobox(src, textvariable=self.v["fd_career"], width=24)
         self.career_cb.bind("<<ComboboxSelected>>", lambda e: self._load_folder())
+        make_searchable(self.career_cb)
         self.career_lbl = ttk.Label(src, text=t("gal.career"))
         self.career_open = ttk.Button(src, text=t("btn.open"), command=self._open_career)
         row2 = ttk.Frame(self.head_folder)
@@ -1871,6 +2002,7 @@ class App(tk.Tk):
     def _confirm_country(self, var: str) -> str:
         """Enter im Länderfeld: besten Treffer übernehmen."""
         k2l, l2k, keys = self.omap[var]
+        prev = self._olast.get(var)
         cb = self.ocb[var]
         picked = self._list_pick(cb)  # in der offenen Liste markierter Eintrag hat Vorrang
         if picked:
@@ -1891,10 +2023,20 @@ class App(tk.Tk):
         cb["values"] = [k2l[k] for k in keys]
         cb.icursor("end")
         cb.selection_range(0, "end")
-        self._country_selected(var)
+        self._announce(var, prev)
         return "break"
 
+    def _announce(self, var: str, prev: str | None) -> None:
+        """Nach Tippen + Enter/Tab: wie eine Auswahl per Maus melden (andere Felder hängen daran)."""
+        if self._oget(var, None) != prev:
+            self.ocb[var].event_generate("<<ComboboxSelected>>")  # ruft auch _country_selected auf
+        else:
+            self._country_selected(var)
+
     def _country_selected(self, var: str) -> None:
+        key = self._oget(var, None)
+        if key is not None:
+            self._olast[var] = key
         if var in ("country", "second_country"):
             self._update_mix()
         elif var == "personality":
@@ -1902,6 +2044,7 @@ class App(tk.Tk):
 
     def _validate_country(self, var: str) -> None:
         k2l, l2k, keys = self.omap[var]
+        prev = self._olast.get(var)
         text = self.v[var].get().strip()
         allow_none = NO_SECOND in keys
         if not text and not allow_none and var != "country":
@@ -1912,10 +2055,12 @@ class App(tk.Tk):
                 self.v[var].set(hit)
             elif allow_none:
                 self._oset(var, NO_SECOND)
+            elif var == "country":
+                self._oset(var, self.cfg.face.country)
             else:
-                self._oset(var, self.cfg.face.country if var == "country" else keys[0])
+                self._oset(var, self._olast.get(var, keys[0]))
         self.ocb[var]["values"] = [k2l[k] for k in keys]
-        self._country_selected(var)
+        self._announce(var, prev)
 
     def _update_mix(self) -> None:
         name = self._oget("country")
@@ -1923,7 +2068,7 @@ class App(tk.Tk):
             return
         second = self._oget("second_country", NO_SECOND)
         has_second = second in COUNTRIES and second != name
-        self.parent_cb.configure(state="readonly" if has_second else "disabled")
+        self.parent_cb.configure(state="normal" if has_second else "disabled")
         if self._oget("ethnicity", AUTO_ETH) != AUTO_ETH:
             self.mix_label.config(text=t("mix.fixed"))
             return
@@ -1959,7 +2104,7 @@ class App(tk.Tk):
         styles = HAIR_STYLES_FEMALE if female else HAIR_STYLES_MALE
         self._set_options("hair_style", styles, lambda k: opt("hair_style", k))
         self._oset("hair_style", current if current in styles else AUTO)
-        self.beard_cb.configure(state="disabled" if female else "readonly")
+        self.beard_cb.configure(state="disabled" if female else "normal")
 
     def _choose_dir(self, initial: str | None = None) -> None:
         d = filedialog.askdirectory(title=t("dlg.choose_dir"),
@@ -2385,23 +2530,36 @@ class App(tk.Tk):
             return t("fd.none")
         return t("fd.found", v=self.fd_info.version or "?", path=self.fd_info.folder)
 
+    def _open_own_folder(self) -> None:
+        folder = Path(self.v["output_dir"].get().strip() or self.cfg.output_dir)
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+        open_path(folder)
+
+    def _open_fd_folder(self) -> None:
+        if self.fd_dir is not None and Path(self.fd_dir).exists():
+            open_path(Path(self.fd_dir))
+
     def _update_fd_widgets(self) -> None:
         if hasattr(self, "fd_status") and self.fd_status.winfo_exists():
             self.fd_status.config(text=self._fd_status_text())
         if not hasattr(self, "fd_radio"):
             return
         self.fd_radio.configure(state="normal" if self.fd_dir else "disabled")
+        self.fd_open_btn.configure(state="normal" if self.fd_dir else "disabled")
         self.v["gal_source"].set(self.gal_src)
         fd = self.gal_src == "fd"
         if fd:
             self._refresh_careers()
-            self.career_lbl.pack(side="left", padx=(12, 4))
-            self.career_cb.pack(side="left")
-            self.career_open.pack(side="left", padx=(6, 0))
+            self.career_lbl.grid(row=0, column=3, sticky="w", padx=(12, 4))
+            self.career_cb.grid(row=0, column=4, sticky="w")
+            self.career_open.grid(row=0, column=5, sticky="w", padx=(6, 0))
         else:
-            self.career_lbl.pack_forget()
-            self.career_cb.pack_forget()
-            self.career_open.pack_forget()
+            self.career_lbl.grid_remove()
+            self.career_cb.grid_remove()
+            self.career_open.grid_remove()
         self._update_aging_inputs()
 
     def _refresh_careers(self) -> None:
@@ -2769,7 +2927,8 @@ class App(tk.Tk):
             roots = t("sel.roots", roots=" + ".join(country(x) for x in m["herkunft"].split(" and ")))
         eth = (" + ".join(ethnicity(k) for k in m.get("ethnie_key", "").split("+") if k in ETHNICITIES)
                or m.get("ethnie") or "—")
-        text = (f"{face.path.name}\n{country(m['land'])}{roots}\n{eth}\n"
+        player = ("\n" + t("sel.player", name=face.player_name)) if face.player_name else ""
+        text = (f"{face.path.name}{player}\n{country(m['land'])}{roots}\n{eth}\n"
                 + t("sel.age", gender=opt("gender", m["geschlecht"]), age=m["alter"]) + f"\n{m['haare']}")
         if m.get("persoenlichkeit"):
             text += "\n" + t("sel.pers", p=pers_short(m["persoenlichkeit"]))
@@ -2792,7 +2951,13 @@ class App(tk.Tk):
         if not face or not self._prepare():
             return
         # neues Gesicht im gleichen Alter wie das bisherige Bild (bei gealterten Bildern also das aktuelle Alter)
-        job = Job(options=copy.deepcopy(face.options), age=face_age(face), filename=face.path.stem)
+        job = Job(options=copy.deepcopy(face.options), age=face_age(face), filename=face.path.stem,
+                  player_name=face.player_name)
+        if is_id_name(face.path.stem) and not facedrop.is_facedrop_path(face.path):
+            # ID.png (Spielerliste): FM nutzt genau diese Datei -> vor dem Ersetzen fragen
+            label = face.path.name + (f" ({face.player_name})" if face.player_name else "")
+            if not messagebox.askyesno(APP_NAME, t("msg.reroll_id", name=label)):
+                return
         if facedrop.is_facedrop_path(face.path):
             # Bild im Spiel: erst in die Warteschlange, dann mit Sicherungskopie unter gleichem Namen ersetzen
             folder = ingame.backup_root(self.cfg.output_dir)
@@ -3353,10 +3518,25 @@ class App(tk.Tk):
             opts.gender = gender
             if p.personality:
                 opts.personality = p.personality
-            jobs.append(Job(options=opts, age=p.age, filename=self._player_filename(p), tag=iid))
-            self.tree.set(iid, "status", t("list.waiting"))
-
+            jobs.append(Job(options=opts, age=p.age, filename=self._player_filename(p), tag=iid,
+                            player_name=p.name or None))
         out = Path(self.cfg.output_dir)
+        # gibt es ID.png (bzw. Name.png) schon? -> einmal fragen: überschreiben oder diese überspringen
+        existing = [j for j in jobs if (out / (safe_filename(j.filename) + ".png")).is_file()]
+        if existing:
+            names = [f"{safe_filename(j.filename)}.png ({self.players[j.tag].name})" for j in existing]
+            answer = messagebox.askyesnocancel(APP_NAME, t("msg.id_exists", n=len(existing),
+                                                             names=self._name_list(names)))
+            if answer is None:
+                return
+            if answer is False:
+                skip = {id(j) for j in existing}
+                jobs = [j for j in jobs if id(j) not in skip]
+                if not jobs:
+                    return
+        for j in jobs:
+            self.tree.set(j.tag, "status", t("list.waiting"))
+
         # gleicher Spieler = gleicher Dateiname: altes Bild ersetzen statt 'Name_2.png' anzulegen
         self._run(self._make_generator(out_dir=out, overwrite=True), jobs, "list")
         self.status.config(text=t("status.list_gen", n=len(jobs)) + f" ({opt('gender', gender)})")
