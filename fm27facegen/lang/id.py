@@ -75,7 +75,7 @@ STRINGS = {
     "tab.look": "Penampilan",
     "tab.personality": "Kepribadian",
     "tab.output": "Keluaran",
-    "tab.ai": "AI",
+    "tab.ai": "Setup",
     "tab.new": "Baru dibuat",
     "gal.search": "Cari:",
     "btn.refresh": "Segarkan",

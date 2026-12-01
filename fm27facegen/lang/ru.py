@@ -75,7 +75,7 @@ STRINGS = {
     "tab.look": "Внешность",
     "tab.personality": "Характер",
     "tab.output": "Вывод",
-    "tab.ai": "ИИ",
+    "tab.ai": "Setup",
     "tab.new": "Новые",
     "gal.search": "Поиск:",
     "btn.refresh": "Обновить",

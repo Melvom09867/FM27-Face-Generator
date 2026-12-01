@@ -75,7 +75,7 @@ STRINGS = {
     "tab.look": "Uiterlijk",
     "tab.personality": "Persoonlijkheid",
     "tab.output": "Uitvoer",
-    "tab.ai": "AI",
+    "tab.ai": "Setup",
     "tab.new": "Nieuw gemaakt",
     "gal.search": "Zoeken:",
     "btn.refresh": "Vernieuwen",

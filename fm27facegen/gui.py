@@ -1310,12 +1310,18 @@ class App(tk.Tk):
                                                                     "off": t("fd.clean_off")}.get,
                                width=24), t("hint.fd_cleanup"))
 
-    # ------------------------------------------------------------------ Tab: KI
+    # ------------------------------------------------------------------ Tab: Setup (früher „KI“)
     def _build_tab_ai(self, nb) -> None:
         v = self.v
-        t_ = ttk.Frame(nb, padding=6)
+        holder = ttk.Frame(nb)
+        nb.add(holder, text=t("tab.ai"))
+        outer = self._scrollable(holder)  # Tab ist länger geworden -> scrollbar statt abgeschnitten
+        outer.configure(padding=6)
+        outer.columnconfigure(1, weight=1)
+        self._build_install_box(outer)
+        t_ = ttk.Frame(outer)
+        t_.grid(row=2, column=0, columnspan=2, sticky="nsew")
         t_.columnconfigure(1, weight=1)
-        nb.add(t_, text=t("tab.ai"))
         backend_cb = self._ocombo(t_, "backend", BACKENDS, lambda k: opt("backend", k), width=34)
         backend_cb.bind("<<ComboboxSelected>>", lambda e: self._on_backend_changed())
         self._row(t_, 0, t("lbl.backend"), backend_cb, t("hint.backend"))
@@ -1370,6 +1376,95 @@ class App(tk.Tk):
         self.faceid_btn.pack(side="left", padx=(8, 0))
         self._update_faceid_status()
 
+
+    # ---- Installation (FM27-Setup.exe): Status, Reparieren, Deinstallieren, Credits
+    def _build_install_box(self, parent) -> None:
+        from . import setup_core
+        from .setup_texts import set_lang as st_lang, st
+        st_lang(get_language())
+        exe = selfupdate.exe_path()
+        self.install_manifest = setup_core.find_manifest(exe.parent) if exe else None
+        m = self.install_manifest
+        box = ttk.Frame(parent)
+        box.grid(row=0, column=0, columnspan=2, sticky="ew", padx=2, pady=(0, 6))
+        box.columnconfigure(0, weight=1)
+        ttk.Label(box, text=st("tab.status"), style="Head.TLabel").grid(row=0, column=0, sticky="w", padx=6)
+        ttk.Button(box, text=st("tab.credits"), command=self._show_credits).grid(row=0, column=1, sticky="e")
+        if m is not None:
+            text = st("tab.installed", dir=m.install_dir, mode=st("mode." + ("online" if m.mode == "online"
+                                                                              else "local")))
+        else:
+            text = st("tab.no_installer")
+        ttk.Label(box, text=text, style="Hint.TLabel", wraplength=370, justify="left").grid(
+            row=1, column=0, columnspan=2, sticky="w", padx=6)
+        btns = ttk.Frame(box)
+        btns.grid(row=2, column=0, columnspan=2, sticky="w", padx=6, pady=(4, 0))
+        state = "normal" if m is not None and (Path(m.install_dir) / setup_core.SETUP_EXE).is_file() else "disabled"
+        ttk.Button(btns, text=st("tab.repair"), state=state, command=lambda: self._run_setup("--repair")).pack(
+            side="left")
+        ttk.Button(btns, text=st("tab.uninstall"), state=state,
+                   command=lambda: self._run_setup("--uninstall")).pack(side="left", padx=(4, 0))
+        ttk.Separator(parent).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 4))
+
+    def _scrollable(self, parent) -> ttk.Frame:
+        """Senkrecht scrollbarer Bereich (Mausrad, wenn der Mauszeiger darüber ist)."""
+        canvas = tk.Canvas(parent, highlightthickness=0, bd=0, bg=theme.colors()["bg"])
+        sb = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        inner = ttk.Frame(canvas)
+        win = canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(win, width=e.width))
+
+        def wheel(e):
+            if inner.winfo_height() > canvas.winfo_height():
+                canvas.yview_scroll(int(-e.delta / 120) if e.delta else (-1 if e.num == 4 else 1), "units")
+        for w in (canvas, inner):
+            w.bind("<Enter>", lambda e: (canvas.bind_all("<MouseWheel>", wheel), canvas.bind_all("<Button-4>", wheel),
+                                         canvas.bind_all("<Button-5>", wheel)))
+            w.bind("<Leave>", lambda e: (canvas.unbind_all("<MouseWheel>"), canvas.unbind_all("<Button-4>"),
+                                         canvas.unbind_all("<Button-5>")))
+        return inner
+
+    def _run_setup(self, arg: str) -> None:
+        """Reparieren/Deinstallieren: Setup starten und den Generator schließen (Dateien müssen frei sein)."""
+        from . import setup_core
+        from .setup_texts import st
+        m = self.install_manifest
+        if m is None:
+            return
+        exe = Path(m.install_dir) / setup_core.SETUP_EXE
+        if self._busy():
+            messagebox.showinfo(APP_NAME, t("msg.busy"))
+            return
+        if arg == "--uninstall" or messagebox.askokcancel(APP_NAME, st("gen.close")):
+            try:
+                subprocess.Popen([str(exe), arg], cwd=str(exe.parent), close_fds=True)
+            except OSError as exc:
+                messagebox.showerror(APP_NAME, str(exc))
+                return
+            self._on_close()
+
+    def _show_credits(self) -> None:
+        import webbrowser
+        from . import setup_core
+        from .setup_texts import st
+        win = tk.Toplevel(self)
+        win.title(st("tab.credits"))
+        win.transient(self)
+        frm = ttk.Frame(win, padding=14)
+        frm.pack(fill="both", expand=True)
+        ttk.Label(frm, text=st("credits.head"), style="Head.TLabel").pack(anchor="w", pady=(0, 6))
+        for c in setup_core.CREDITS:
+            lic = st("credits.nc") if c["license"] == "non-commercial" else c["license"]
+            ttk.Label(frm, text=f"{c['name']} – {st('credits.by')} {c['author']}" + (f" ({lic})" if lic else "")).pack(
+                anchor="w")
+            link = ttk.Label(frm, text="   " + c["url"], style="Hint.TLabel", cursor="hand2")
+            link.pack(anchor="w", pady=(0, 4))
+            link.bind("<Button-1>", lambda _e, u=c["url"]: webbrowser.open(u))
+        ttk.Button(frm, text="OK", command=win.destroy).pack(anchor="e", pady=(8, 0))
 
     # ---- Update-Hinweis
     def _show_update(self, info: dict) -> None:

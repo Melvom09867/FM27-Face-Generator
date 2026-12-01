@@ -75,7 +75,7 @@ STRINGS = {
     "tab.look": "外观",
     "tab.personality": "性格",
     "tab.output": "输出",
-    "tab.ai": "AI",
+    "tab.ai": "Setup",
     "tab.new": "新建",
     "gal.search": "搜索：",
     "btn.refresh": "刷新",

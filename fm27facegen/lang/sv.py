@@ -75,7 +75,7 @@ STRINGS = {
     "tab.look": "Utseende",
     "tab.personality": "Personlighet",
     "tab.output": "Utdata",
-    "tab.ai": "AI",
+    "tab.ai": "Setup",
     "tab.new": "Nyskapade",
     "gal.search": "Sök:",
     "btn.refresh": "Uppdatera",

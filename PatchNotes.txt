@@ -3,6 +3,27 @@ FM27 Face Generator – Patch notes (English)
 (Deutsch: PatchNotes_DE.txt)
 
 
+Version 1.8.8
+-------------
+Installer (FM27-Setup.exe)
+- New: an installer instead of the ZIP. Choose the language (all 20), the installation folder (desktop shortcut and
+  start menu), then the image AI: "Install Forge", "I already have it" (choose your existing Forge folder) or –
+  recommended without an NVIDIA graphics card – "Online mode".
+- Forge (lllyasviel), RealVisXL V5.0 Lightning (SG161222), the face extension IP-Adapter FaceID (h94) and 7-Zip are
+  downloaded directly from their creators – nothing from others is bundled. Credits are shown in the installer and
+  in the generator.
+- "Setting up FM27 FaceGenerator": progress with remaining time per step and in total, details on request. Forge and
+  the models download in parallel, interrupted downloads resume next time. Forge is unpacked, updated, gets "--api",
+  starts for the first time, creates a test image and sets up face recognition. Afterwards everything is configured
+  (including starting/stopping Forge automatically).
+- Uninstaller: via Windows "Apps" or in the generator. Optionally also deletes Forge with its models (only if set up
+  by the installer) and the settings. Created images in the FM folder and FaceDrop are always kept.
+
+Generator
+- The "AI" tab is now called "Setup": installation status at the top with "Check / repair setup", "Uninstall …" and
+  "Credits". The tab scrolls. Online mode stays available.
+
+
 Version 1.8.7.10
 ----------------
 - Fixed: in 1.8.7.9 every player got a tattoo – even Model Professional & co., which explicitly have

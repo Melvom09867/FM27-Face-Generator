@@ -75,7 +75,7 @@ STRINGS = {
     "tab.look": "Görünüm",
     "tab.personality": "Kişilik",
     "tab.output": "Çıktı",
-    "tab.ai": "YZ",
+    "tab.ai": "Setup",
     "tab.new": "Yeni oluşturulanlar",
     "gal.search": "Ara:",
     "btn.refresh": "Yenile",

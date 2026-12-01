@@ -85,7 +85,7 @@ STRINGS: dict[str, tuple[str, ...]] = {
     "tab.look": ("Aussehen", "Look", "Aspetto", "Apparence", "Aspecto", "Aparência", "外見", "외모"),
     "tab.personality": ("Persönlichkeit", "Personality", "Personalità", "Personnalité", "Personalidad", "Personalidade", "性格", "성격"),
     "tab.output": ("Ausgabe", "Output", "Output", "Sortie", "Salida", "Saída", "出力", "출력"),
-    "tab.ai": ("KI", "AI", "IA", "IA", "IA", "IA", "AI", "AI"),
+    "tab.ai": ("Setup", "Setup", "Setup", "Setup", "Setup", "Setup", "Setup", "Setup"),
     "tab.new": ("Neu erstellt", "Newly created", "Appena create", "Nouvelles", "Recién creadas", "Recém-criadas", "新規作成", "새로 만든 이미지"),
     "gal.search": ("Suchen:", "Search:", "Cerca:", "Rechercher :", "Buscar:", "Pesquisar:", "検索：", "검색:"),
     "btn.refresh": ("Aktualisieren", "Refresh", "Aggiorna", "Actualiser", "Actualizar", "Atualizar", "更新", "새로 고침"),

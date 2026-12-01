@@ -75,7 +75,7 @@ STRINGS = {
     "tab.look": "Εμφάνιση",
     "tab.personality": "Προσωπικότητα",
     "tab.output": "Έξοδος",
-    "tab.ai": "ΤΝ",
+    "tab.ai": "Setup",
     "tab.new": "Νέες",
     "gal.search": "Αναζήτηση:",
     "btn.refresh": "Ανανέωση",

@@ -24,40 +24,42 @@ the player in the game with the **FaceDrop** mod.
 
 ## Installation (step by step)
 
-You need **Windows 10 or 11** and an **internet connection** (for the free online image AI).
-You do **not** need to install Python or anything else.
+You need **Windows 10 or 11** and an **internet connection**. You do **not** need to install Python or anything
+else – the installer takes care of it.
 
-### 1. Download the program
+### 1. Download the installer
 
-**Option A – Release (easiest):**
-1. On this project's GitHub page, click **Releases** on the right.
-2. Download **`FM27-FaceGenerator-win.zip`** from the latest release.
+On this project's GitHub page click **Releases** on the right and download **`FM27-Setup.exe`** from the latest
+release. (The ZIP file next to it is only used by the generator for updates.)
 
-**Option B – from the automatic build:**
-1. Be signed in to GitHub (downloads from "Actions" require an account).
-2. Click the **Actions** tab at the top → choose **"Windows-EXE bauen"** on the left.
-3. Open the latest run with a green tick ✅.
-4. At the very bottom under **Artifacts**, click **FM27-FaceGenerator-windows** → a ZIP file is downloaded.
+### 2. Run the installer
 
-### 2. Extract
+1. **Double-click** `FM27-Setup.exe`.
+2. If **"Windows protected your PC"** (SmartScreen) appears: **"More info"** → **"Run anyway"**. This happens because
+   the program isn't paid-signed. The EXE is built automatically and publicly traceable from this source code.
+3. **Choose the language** – all 20 languages; it is also used by the generator afterwards.
+4. **Choose the installation folder** (suggested `C:\FM27FaceGenerator`), plus desktop shortcut and start menu.
+   Please not under "Program Files" and without accents in the path – Forge can't handle that. The installer shows
+   the free space and your graphics card.
+5. **Choose the image AI:**
+   - **"Install Forge"** (recommended with an NVIDIA graphics card): downloads Stable Diffusion WebUI Forge (by
+     lllyasviel), the image model RealVisXL V5.0 Lightning (by SG161222) and the face extension IP-Adapter FaceID
+     (by h94) – each **directly from its creator**, the credits are shown in the window. Needs approx. 25 GB and,
+     depending on your internet, 20–60 minutes.
+   - **"I already have it"**: choose the folder of your existing Forge – only what's missing is added (model, face
+     extension, `--api`).
+   - **"Online mode"** (recommended without an NVIDIA card, e.g. AMD): no Forge, images are created by
+     Pollinations.AI on the internet.
+6. **"Setting up FM27 FaceGenerator"**: progress with remaining time for each step and in total. Forge is unpacked,
+   updated, configured for the generator, started for the first time (takes longest), a test image is created and
+   face recognition is set up. Afterwards **everything is configured** – including starting Forge with the generator.
+   You can cancel at any time; the next run continues from there, finished steps are skipped.
+7. **"Start the generator now"** – done.
 
-1. In your Downloads folder, **right-click the ZIP → "Extract All…"**.
-2. Move the extracted folder to a permanent place, e.g. `C:\Tools\FM27 Face Generator`
-   or simply your desktop. (Don't run it directly from inside the ZIP!)
-3. The **"FM27 Face Generator"** folder contains: `FM27-FaceGenerator.exe`, the `_internal` subfolder (part of
-   the program – don't delete or move it!), this `README.md` (English), the German guide `LIESMICH.md`, the patch
-   notes and `laender.beispiel.json`. Always keep the **whole folder** together.
+### 3. Repair
 
-### 3. First start
-
-1. **Double-click** `FM27-FaceGenerator.exe`. The generator opens in the foreground after a few seconds.
-2. If **"Windows protected your PC"** (SmartScreen) appears:
-   click **"More info"** → **"Run anyway"**. This happens because the program isn't commercially code-signed.
-3. If your **antivirus** complains: some scanners react to self-extracting programs (PyInstaller).
-   The EXE is built automatically and publicly traceable from this source code.
-4. A small **language selection** window appears (default: German). Pick your language and click **OK**.
-   Tick **"Don't ask again at startup"** to skip this window in future.
-5. Optional: right-click the EXE → **"Send to" → "Desktop (create shortcut)"**.
+In the generator, tab **Setup** → **"Check / repair setup"**: checks everything and adds what's missing (e.g. if the
+face extension didn't work the first time).
 
 ### 4. Choose where to save
 
@@ -116,7 +118,9 @@ Your settings are kept (stored in `%APPDATA%\FM27FaceGenerator`).
 
 ### Uninstall
 
-Delete the program folder. Optionally also delete `%APPDATA%\FM27FaceGenerator` (settings and cut-out model).
+Windows Settings → **Apps** → "FM27 Face Generator" → **Uninstall** (or in the generator tab **Setup** →
+"Uninstall …"). Optionally Forge with all models (only if the installer set it up) and the settings are deleted too.
+Your created images in the FM folder and FaceDrop are **always** kept.
 
 ---
 
@@ -331,6 +335,9 @@ and enter it under "API key" in the *AI* tab. This removes the waiting time and 
 ---
 
 ## Setting up local Stable Diffusion (free, unlimited, best quality)
+
+> **The installer does this for you (`FM27-Setup.exe` → "Install Forge").** The following steps are only for
+> setting up Forge by hand.
 
 Runs entirely on your PC: no internet needed, no waiting, no watermark, no costs apart from electricity.
 Ageing sets work much better (the face stays recognisably the same person).

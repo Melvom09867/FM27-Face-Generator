@@ -24,41 +24,44 @@ mit der Mod **FaceDrop** einfach auf den Spieler im Spiel.
 
 ## Installation (Schritt für Schritt)
 
-Du brauchst **Windows 10 oder 11** und eine **Internetverbindung** (für die kostenlose Online-Bild-KI).
-Python oder andere Programme musst du **nicht** installieren.
+Du brauchst **Windows 10 oder 11** und eine **Internetverbindung**. Python oder andere Programme musst du **nicht**
+installieren – das erledigt der Installer.
 
-### 1. Programm herunterladen
+### 1. Installer herunterladen
 
-**Variante A – Release (am einfachsten, falls vorhanden):**
-1. Auf der GitHub-Seite dieses Projekts rechts auf **Releases** klicken.
-2. Beim neuesten Release die Datei **`FM27-FaceGenerator-win.zip`** herunterladen.
+Auf der GitHub-Seite dieses Projekts rechts auf **Releases** klicken und beim neuesten Release
+**`FM27-Setup.exe`** herunterladen. (Die ebenfalls vorhandene ZIP-Datei braucht der Generator nur für Updates.)
 
-**Variante B – aus dem automatischen Build:**
-1. Auf GitHub angemeldet sein (Downloads aus „Actions“ gehen nur mit Konto).
-2. Oben auf den Reiter **Actions** klicken → links **„Windows-EXE bauen“** wählen.
-3. Den obersten Lauf mit grünem Haken ✅ öffnen.
-4. Ganz unten bei **Artifacts** auf **FM27-FaceGenerator-windows** klicken → eine ZIP-Datei wird geladen.
+### 2. Installer starten
 
-### 2. Entpacken
+1. **Doppelklick** auf `FM27-Setup.exe`.
+2. Erscheint **„Der Computer wurde durch Windows geschützt“** (SmartScreen): **„Weitere Informationen“** →
+   **„Trotzdem ausführen“**. Das passiert, weil das Programm nicht kostenpflichtig signiert ist. Die EXE wird
+   automatisch und öffentlich nachvollziehbar aus diesem Quellcode gebaut.
+3. **Sprache wählen** – alle 20 Sprachen; sie gilt danach auch für den Generator.
+4. **Installationsordner wählen** (Vorschlag `C:\FM27FaceGenerator`), dazu Desktop-Verknüpfung und Startmenü.
+   Bitte nicht unter „Programme“ und ohne Umlaute im Pfad – Forge kommt damit nicht zurecht. Der Installer zeigt
+   den freien Speicher und deine Grafikkarte an.
+5. **Bild-KI wählen:**
+   - **„Forge installieren“** (empfohlen mit NVIDIA-Grafikkarte): lädt Stable Diffusion WebUI Forge (von
+     lllyasviel), das Bildmodell RealVisXL V5.0 Lightning (von SG161222) und die Gesichts-Erweiterung
+     IP-Adapter FaceID (von h94) – jeweils **direkt beim Ersteller**, die Credits stehen im Fenster. Braucht ca.
+     25 GB und je nach Internet 20–60 Minuten.
+   - **„Hab ich schon“**: Ordner deiner vorhandenen Forge-Installation wählen – es wird nur ergänzt, was fehlt
+     (Modell, Gesichts-Erweiterung, `--api`).
+   - **„Online-Modus“** (empfohlen ohne NVIDIA-Grafikkarte, z. B. AMD): kein Forge, die Bilder entstehen bei
+     Pollinations.AI im Internet.
+6. **„FM27 FaceGenerator wird eingerichtet“**: Fortschritt mit Restzeit für jeden Schritt und insgesamt. Forge wird
+   entpackt, aktualisiert, für den Generator eingestellt, zum ersten Mal gestartet (das dauert am längsten), ein
+   Testbild wird erzeugt und die Gesichtserkennung eingerichtet. Danach ist **alles fertig eingestellt** – auch
+   der automatische Start von Forge mit dem Generator.
+   Abbrechen ist jederzeit möglich; beim nächsten Start geht es dort weiter, fertige Schritte werden übersprungen.
+7. **„Generator jetzt starten“** – fertig.
 
-1. Die ZIP-Datei im Download-Ordner mit **Rechtsklick → „Alle extrahieren…“** entpacken.
-2. Den entpackten Ordner an einen festen Ort verschieben, z. B. `C:\Programme (eigene)\FM27 Face Generator`
-   oder einfach auf den Desktop. (Nicht direkt aus der ZIP heraus starten!)
-3. Im Ordner **„FM27 Face Generator“** liegen: `FM27-FaceGenerator.exe`, der Unterordner `_internal`
-   (gehört zum Programm – nicht löschen oder verschieben!), diese Anleitung (`LIESMICH.md`, Deutsch), die englische
-   `README.md`, die PatchNotes und `laender.beispiel.json`. Immer den **ganzen Ordner** zusammen lassen.
+### 3. Reparieren
 
-### 3. Erster Start
-
-1. **Doppelklick** auf `FM27-FaceGenerator.exe`. Der Generator startet nach wenigen Sekunden im Vordergrund.
-2. Erscheint **„Der Computer wurde durch Windows geschützt“** (SmartScreen):
-   auf **„Weitere Informationen“** → **„Trotzdem ausführen“** klicken.
-   Das passiert, weil das Programm nicht kostenpflichtig signiert ist.
-3. Meldet sich der **Virenscanner**: Manche Scanner reagieren auf selbstentpackende Programme
-   (PyInstaller). Die EXE wird automatisch und öffentlich nachvollziehbar aus diesem Quellcode gebaut.
-4. Es erscheint ein kleines Fenster zur **Sprachauswahl** (Standard: Deutsch). Sprache wählen, **OK** klicken.
-   Mit dem Häkchen **„Beim Start nicht mehr fragen“** kommt das Fenster künftig nicht mehr.
-5. Optional: Rechtsklick auf die EXE → **„Senden an“ → „Desktop (Verknüpfung erstellen)“**.
+Im Generator im Tab **Setup** → **„Einrichtung prüfen / reparieren“**: prüft alles und ergänzt, was fehlt
+(z. B. wenn die Gesichts-Erweiterung beim ersten Mal nicht geklappt hat).
 
 ### 4. Speicherort einstellen
 
@@ -104,7 +107,9 @@ Deine Einstellungen bleiben erhalten (gespeichert unter `%APPDATA%\FM27FaceGener
 
 ### Deinstallation
 
-Programmordner löschen. Optional auch `%APPDATA%\FM27FaceGenerator` (Einstellungen und Freistell-Modell) löschen.
+Windows-Einstellungen → **Apps** → „FM27 Face Generator“ → **Deinstallieren** (oder im Generator Tab **Setup** →
+„Deinstallieren …“). Wahlweise werden auch Forge mit allen Modellen (nur wenn der Installer es eingerichtet hat)
+und die Einstellungen gelöscht. Deine erzeugten Bilder im FM-Ordner und FaceDrop bleiben **immer** erhalten.
 
 ### Sprache ändern
 
@@ -340,6 +345,9 @@ Dann entfallen Wartezeit und Wasserzeichen.
 ---
 
 ## Lokales Stable Diffusion einrichten (kostenlos, unbegrenzt, beste Qualität)
+
+> **Am einfachsten macht das der Installer (`FM27-Setup.exe` → „Forge installieren“).** Die folgenden Schritte
+> sind nur für alle, die Forge von Hand einrichten wollen.
 
 Läuft komplett auf deinem PC: kein Internet nötig, keine Wartezeit, kein Wasserzeichen, keine Kosten außer Strom.
 Das Alterungs-Set klappt damit deutlich besser (das Gesicht bleibt erkennbar dieselbe Person).
