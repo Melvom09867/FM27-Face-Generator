@@ -30,6 +30,9 @@ Fixes after the first test (1.8.8 replaced)
   generator shows "Starting uninstall …".
 - The installer no longer stays in Task Manager after "Finish" (its .exe couldn't be deleted): the generator is
   started detached and the installer exits completely.
+- If a download in the installer fails (e.g. antivirus/web protection: "Connection aborted … PermissionError"),
+  a window offers "Download in browser" and "Open folder": put the file there, "Try again". More retries; if 7-Zip
+  can't be downloaded, the unpacker built into Windows is used. Guide: Troubleshooting.
 - Gallery: the duplicate "Open" under FaceDrop is gone (the FaceDrop view has "Open" next to Career).
 - Player list: tab order in "Change selected players" is now field → "set" → next field.
 

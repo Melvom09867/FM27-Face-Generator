@@ -294,7 +294,57 @@ def test_only_one_download_at_a_time(tmp_path, monkeypatch):
     e._main()
     assert e.finished, e.error
     assert peak[0] == 1
-    assert order[:2] == ["7zr.exe", "webui_forge.7z"] and order[2] == core.REALVIS_FILE
+    assert order[:2] == ["7zr.exe", core.FORGE_ARCHIVE] and order[2] == core.REALVIS_FILE
     root = core.find_forge_root(tmp_path / "inst" / "Forge")
     assert (core.models_root(root) / "Stable-diffusion" / core.REALVIS_FILE).is_file()
     assert core.Manifest.load(tmp_path / "inst").forge_ours
+
+
+def test_failed_download_offers_manual_way_and_detects_file(tmp_path, monkeypatch):
+    """Download scheitert (Virenscanner): DownloadFailed mit Link + Zielordner; liegt die Datei danach dort,
+    wird der Download übersprungen."""
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr(core, "payload_zip", lambda: _payload(tmp_path))
+    monkeypatch.setattr(core, "windows_tar", lambda: None)       # kein Ersatz-Entpacker
+
+    def blocked(url, target, *a, **k):
+        if target.is_file():
+            return target
+        raise core.requests.ConnectionError(("Connection aborted.", PermissionError(13, "Permission denied")))
+    monkeypatch.setattr(core, "download", blocked)
+    e = wiz.Engine(wiz.Plan(install_dir=tmp_path / "inst", mode="local", forge="install"))
+    e._main()
+    d = e.download_failed
+    assert d is not None and e.error[0] == "7zip"
+    assert d.url == core.SEVENZIP_URL and d.target == tmp_path / "inst" / "downloads" / "7zr.exe"
+    d.target.parent.mkdir(parents=True, exist_ok=True)
+    d.target.write_bytes(b"7z")                                   # von Hand aus dem Browser hineingelegt
+    e2 = wiz.Engine(wiz.Plan(install_dir=tmp_path / "inst", mode="local", forge="install"))
+    e2._main()
+    assert e2.download_failed is not None and e2.download_failed.target.name == core.FORGE_ARCHIVE
+
+
+def test_windows_tar_replaces_7zip_when_blocked(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr(core, "payload_zip", lambda: _payload(tmp_path))
+    monkeypatch.setattr(core, "windows_tar", lambda: "tar.exe")
+    used = []
+
+    def dl(url, target, *a, **k):
+        if target.name == "7zr.exe":
+            raise core.requests.ConnectionError("blocked")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"x")
+        return target
+    monkeypatch.setattr(core, "download", dl)
+    monkeypatch.setattr(core, "extract_tar", lambda archive, dest, *a, **k: (used.append(archive.name),
+                                                                           _fake_forge(dest / "pkg")))
+    monkeypatch.setattr(core, "update_forge", lambda *a, **k: 0)
+    monkeypatch.setattr(wiz.Engine, "_s_first", lambda self, s: self._place_models())
+    monkeypatch.setattr(core, "select_realvis", lambda url: "x")
+    monkeypatch.setattr(core, "api_json", lambda *a, **k: {"images": ["AAAA"]})
+    monkeypatch.setattr(core, "test_faceid", lambda url, b64: "")
+    e = wiz.Engine(wiz.Plan(install_dir=tmp_path / "inst", mode="local", forge="install"))
+    e._main()
+    assert e.finished, e.error
+    assert used == [core.FORGE_ARCHIVE] and e.step("7zip").status == "skip"

@@ -5,6 +5,7 @@ MORE: dict[str, dict[str, str]] = {
     "it": {
         "title": "FM27 Face Generator – Installazione", "lang.head": "Scegli la lingua",
         "lang.hint": "La lingua vale per l'installazione e poi per il generatore.",
+        "dl.title": "Download non possibile", "dl.head": "Impossibile scaricare \"{name}\".", "dl.text": "Probabilmente l'antivirus o la sua protezione web ha interrotto la connessione. Ecco come fare comunque:", "dl.step1": "1. Scarica il file nel browser.", "dl.browser": "Scarica nel browser", "dl.step2": "2. Metti il file \"{file}\" in questa cartella:", "dl.folder": "Apri cartella", "dl.step3": "3. Clicca su \"Riprova\": il file viene riconosciuto e il download saltato.", "dl.error": "Errore: {error}",
         "lang.ai": "Tutte le lingue tranne il tedesco sono state tradotte con l'IA.", "run.hide": "Nascondi dettagli", "gen.start_uninstall": "Avvio della disinstallazione …", "gen.start_repair": "Verifica della configurazione …",
         "btn.next": "Avanti", "btn.back": "Indietro", "btn.cancel": "Annulla", "btn.finish": "Fine", "btn.browse": "Sfoglia…", "btn.retry": "Riprova",
         "dir.head": "Cartella di installazione", "dir.hint": "Qui vengono salvati il generatore e, se desiderato, Forge con i modelli.",
@@ -44,6 +45,7 @@ MORE: dict[str, dict[str, str]] = {
     "fr": {
         "title": "FM27 Face Generator – Installation", "lang.head": "Choisir la langue",
         "lang.hint": "La langue s'applique à l'installation puis au générateur.",
+        "dl.title": "Téléchargement impossible", "dl.head": "« {name} » n'a pas pu être téléchargé.", "dl.text": "Votre antivirus ou sa protection web a probablement interrompu la connexion. Voici comment faire quand même :", "dl.step1": "1. Téléchargez le fichier dans votre navigateur.", "dl.browser": "Télécharger dans le navigateur", "dl.step2": "2. Placez le fichier « {file} » dans ce dossier :", "dl.folder": "Ouvrir le dossier", "dl.step3": "3. Cliquez sur « Réessayer » : le fichier est reconnu et le téléchargement ignoré.", "dl.error": "Erreur : {error}",
         "lang.ai": "Toutes les langues sauf l'allemand ont été traduites par IA.", "run.hide": "Masquer les détails", "gen.start_uninstall": "Lancement de la désinstallation …", "gen.start_repair": "Vérification de la configuration …",
         "btn.next": "Suivant", "btn.back": "Retour", "btn.cancel": "Annuler", "btn.finish": "Terminer", "btn.browse": "Parcourir…", "btn.retry": "Réessayer",
         "dir.head": "Dossier d'installation", "dir.hint": "Le générateur et, si souhaité, Forge avec ses modèles sont enregistrés ici.",
@@ -83,6 +85,7 @@ MORE: dict[str, dict[str, str]] = {
     "es": {
         "title": "FM27 Face Generator – Instalación", "lang.head": "Elegir idioma",
         "lang.hint": "El idioma se usa en la instalación y después en el generador.",
+        "dl.title": "Descarga no posible", "dl.head": "No se pudo descargar «{name}».", "dl.text": "Probablemente tu antivirus o su protección web interrumpió la conexión. Así funciona igualmente:", "dl.step1": "1. Descarga el archivo en el navegador.", "dl.browser": "Descargar en el navegador", "dl.step2": "2. Pon el archivo «{file}» en esta carpeta:", "dl.folder": "Abrir carpeta", "dl.step3": "3. Haz clic en «Reintentar»: el archivo se detecta y la descarga se omite.", "dl.error": "Error: {error}",
         "lang.ai": "Todos los idiomas excepto el alemán se tradujeron con IA.", "run.hide": "Ocultar detalles", "gen.start_uninstall": "Iniciando la desinstalación …", "gen.start_repair": "Comprobando la configuración …",
         "btn.next": "Siguiente", "btn.back": "Atrás", "btn.cancel": "Cancelar", "btn.finish": "Finalizar", "btn.browse": "Examinar…", "btn.retry": "Reintentar",
         "dir.head": "Carpeta de instalación", "dir.hint": "Aquí se guardan el generador y, si quieres, Forge con los modelos.",
@@ -122,6 +125,7 @@ MORE: dict[str, dict[str, str]] = {
     "pt": {
         "title": "FM27 Face Generator – Instalação", "lang.head": "Escolher idioma",
         "lang.hint": "O idioma vale para a instalação e depois para o gerador.",
+        "dl.title": "Download não foi possível", "dl.head": "Não foi possível baixar \"{name}\".", "dl.text": "Provavelmente seu antivírus ou a proteção web dele interrompeu a conexão. Veja como fazer mesmo assim:", "dl.step1": "1. Baixe o arquivo no navegador.", "dl.browser": "Baixar no navegador", "dl.step2": "2. Coloque o arquivo \"{file}\" nesta pasta:", "dl.folder": "Abrir pasta", "dl.step3": "3. Clique em \"Tentar de novo\": o arquivo é reconhecido e o download é pulado.", "dl.error": "Erro: {error}",
         "lang.ai": "Todos os idiomas, exceto o alemão, foram traduzidos com IA.", "run.hide": "Ocultar detalhes", "gen.start_uninstall": "Iniciando a desinstalação …", "gen.start_repair": "Verificando a configuração …",
         "btn.next": "Avançar", "btn.back": "Voltar", "btn.cancel": "Cancelar", "btn.finish": "Concluir", "btn.browse": "Procurar…", "btn.retry": "Tentar de novo",
         "dir.head": "Pasta de instalação", "dir.hint": "Aqui ficam o gerador e, se quiser, o Forge com os modelos.",
@@ -161,6 +165,7 @@ MORE: dict[str, dict[str, str]] = {
     "nl": {
         "title": "FM27 Face Generator – Installatie", "lang.head": "Taal kiezen",
         "lang.hint": "De taal geldt voor de installatie en daarna voor de generator.",
+        "dl.title": "Downloaden niet mogelijk", "dl.head": "\"{name}\" kon niet worden gedownload.", "dl.text": "Waarschijnlijk heeft je virusscanner of de webbescherming ervan de verbinding onderbroken. Zo lukt het toch:", "dl.step1": "1. Download het bestand in je browser.", "dl.browser": "Downloaden in browser", "dl.step2": "2. Zet het bestand \"{file}\" in deze map:", "dl.folder": "Map openen", "dl.step3": "3. Klik op \"Opnieuw proberen\" – het bestand wordt herkend en het downloaden overgeslagen.", "dl.error": "Fout: {error}",
         "lang.ai": "Alle talen behalve Duits zijn met AI vertaald.", "run.hide": "Details verbergen", "gen.start_uninstall": "Verwijderen wordt gestart …", "gen.start_repair": "Inrichting wordt gecontroleerd …",
         "btn.next": "Volgende", "btn.back": "Terug", "btn.cancel": "Annuleren", "btn.finish": "Voltooien", "btn.browse": "Bladeren…", "btn.retry": "Opnieuw proberen",
         "dir.head": "Installatiemap", "dir.hint": "Hier worden de generator en – indien gewenst – Forge met de modellen opgeslagen.",
@@ -200,6 +205,7 @@ MORE: dict[str, dict[str, str]] = {
     "da": {
         "title": "FM27 Face Generator – Installation", "lang.head": "Vælg sprog",
         "lang.hint": "Sproget bruges til installationen og bagefter i generatoren.",
+        "dl.title": "Download ikke mulig", "dl.head": "\"{name}\" kunne ikke hentes.", "dl.text": "Dit antivirusprogram eller dets webbeskyttelse har sandsynligvis afbrudt forbindelsen. Sådan gør du alligevel:", "dl.step1": "1. Hent filen i din browser.", "dl.browser": "Hent i browser", "dl.step2": "2. Læg filen \"{file}\" i denne mappe:", "dl.folder": "Åbn mappe", "dl.step3": "3. Klik på \"Prøv igen\" – filen genkendes, og download springes over.", "dl.error": "Fejl: {error}",
         "lang.ai": "Alle sprog undtagen tysk er oversat med AI.", "run.hide": "Skjul detaljer", "gen.start_uninstall": "Afinstallation startes …", "gen.start_repair": "Opsætningen kontrolleres …",
         "btn.next": "Næste", "btn.back": "Tilbage", "btn.cancel": "Annuller", "btn.finish": "Udfør", "btn.browse": "Gennemse…", "btn.retry": "Prøv igen",
         "dir.head": "Installationsmappe", "dir.hint": "Her gemmes generatoren og – hvis ønsket – Forge med modellerne.",
@@ -239,6 +245,7 @@ MORE: dict[str, dict[str, str]] = {
     "no": {
         "title": "FM27 Face Generator – Installasjon", "lang.head": "Velg språk",
         "lang.hint": "Språket brukes i installasjonen og deretter i generatoren.",
+        "dl.title": "Nedlasting ikke mulig", "dl.head": "«{name}» kunne ikke lastes ned.", "dl.text": "Antivirusprogrammet eller nettbeskyttelsen avbrøt sannsynligvis forbindelsen. Slik går det likevel:", "dl.step1": "1. Last ned filen i nettleseren.", "dl.browser": "Last ned i nettleser", "dl.step2": "2. Legg filen «{file}» i denne mappen:", "dl.folder": "Åpne mappe", "dl.step3": "3. Klikk på «Prøv igjen» – filen gjenkjennes og nedlastingen hoppes over.", "dl.error": "Feil: {error}",
         "lang.ai": "Alle språk unntatt tysk er oversatt med KI.", "run.hide": "Skjul detaljer", "gen.start_uninstall": "Avinstallering startes …", "gen.start_repair": "Oppsettet kontrolleres …",
         "btn.next": "Neste", "btn.back": "Tilbake", "btn.cancel": "Avbryt", "btn.finish": "Fullfør", "btn.browse": "Bla gjennom…", "btn.retry": "Prøv igjen",
         "dir.head": "Installasjonsmappe", "dir.hint": "Her lagres generatoren og – om ønsket – Forge med modellene.",
@@ -278,6 +285,7 @@ MORE: dict[str, dict[str, str]] = {
     "sv": {
         "title": "FM27 Face Generator – Installation", "lang.head": "Välj språk",
         "lang.hint": "Språket gäller för installationen och sedan för generatorn.",
+        "dl.title": "Nedladdning inte möjlig", "dl.head": "”{name}” kunde inte laddas ned.", "dl.text": "Antivirusprogrammet eller dess webbskydd avbröt troligen anslutningen. Så går det ändå:", "dl.step1": "1. Ladda ned filen i webbläsaren.", "dl.browser": "Ladda ned i webbläsaren", "dl.step2": "2. Lägg filen ”{file}” i den här mappen:", "dl.folder": "Öppna mapp", "dl.step3": "3. Klicka på ”Försök igen” – filen känns igen och nedladdningen hoppas över.", "dl.error": "Fel: {error}",
         "lang.ai": "Alla språk utom tyska har översatts med AI.", "run.hide": "Dölj detaljer", "gen.start_uninstall": "Avinstallationen startas …", "gen.start_repair": "Installationen kontrolleras …",
         "btn.next": "Nästa", "btn.back": "Tillbaka", "btn.cancel": "Avbryt", "btn.finish": "Slutför", "btn.browse": "Bläddra…", "btn.retry": "Försök igen",
         "dir.head": "Installationsmapp", "dir.hint": "Här sparas generatorn och – om du vill – Forge med modellerna.",
@@ -317,6 +325,7 @@ MORE: dict[str, dict[str, str]] = {
     "pl": {
         "title": "FM27 Face Generator – instalacja", "lang.head": "Wybierz język",
         "lang.hint": "Język dotyczy instalacji, a potem generatora.",
+        "dl.title": "Pobieranie niemożliwe", "dl.head": "Nie udało się pobrać „{name}”.", "dl.text": "Prawdopodobnie program antywirusowy lub jego ochrona sieci przerwał połączenie. Można to obejść tak:", "dl.step1": "1. Pobierz plik w przeglądarce.", "dl.browser": "Pobierz w przeglądarce", "dl.step2": "2. Umieść plik „{file}” w tym folderze:", "dl.folder": "Otwórz folder", "dl.step3": "3. Kliknij „Spróbuj ponownie” – plik zostanie rozpoznany, a pobieranie pominięte.", "dl.error": "Błąd: {error}",
         "lang.ai": "Wszystkie języki poza niemieckim przetłumaczono za pomocą AI.", "run.hide": "Ukryj szczegóły", "gen.start_uninstall": "Uruchamianie deinstalacji …", "gen.start_repair": "Sprawdzanie konfiguracji …",
         "btn.next": "Dalej", "btn.back": "Wstecz", "btn.cancel": "Anuluj", "btn.finish": "Zakończ", "btn.browse": "Przeglądaj…", "btn.retry": "Spróbuj ponownie",
         "dir.head": "Folder instalacji", "dir.hint": "Tu zapisywany jest generator oraz – jeśli chcesz – Forge z modelami.",
@@ -356,6 +365,7 @@ MORE: dict[str, dict[str, str]] = {
     "ru": {
         "title": "FM27 Face Generator – установка", "lang.head": "Выберите язык",
         "lang.hint": "Язык используется при установке и затем в генераторе.",
+        "dl.title": "Загрузка невозможна", "dl.head": "Не удалось загрузить «{name}».", "dl.text": "Вероятно, антивирус или его веб-защита прервали соединение. Вот как обойти это:", "dl.step1": "1. Скачайте файл в браузере.", "dl.browser": "Скачать в браузере", "dl.step2": "2. Положите файл «{file}» в эту папку:", "dl.folder": "Открыть папку", "dl.step3": "3. Нажмите «Повторить» – файл будет найден, загрузка пропущена.", "dl.error": "Ошибка: {error}",
         "lang.ai": "Все языки, кроме немецкого, переведены с помощью ИИ.", "run.hide": "Скрыть подробности", "gen.start_uninstall": "Запуск удаления …", "gen.start_repair": "Проверка настройки …",
         "btn.next": "Далее", "btn.back": "Назад", "btn.cancel": "Отмена", "btn.finish": "Готово", "btn.browse": "Обзор…", "btn.retry": "Повторить",
         "dir.head": "Папка установки", "dir.hint": "Здесь хранятся генератор и – при желании – Forge с моделями.",
@@ -395,6 +405,7 @@ MORE: dict[str, dict[str, str]] = {
     "tr": {
         "title": "FM27 Face Generator – Kurulum", "lang.head": "Dil seçin",
         "lang.hint": "Dil kurulumda ve sonra oluşturucuda kullanılır.",
+        "dl.title": "İndirme mümkün değil", "dl.head": "\"{name}\" indirilemedi.", "dl.text": "Muhtemelen virüs programınız veya web koruması bağlantıyı kesti. Yine de şöyle yapabilirsiniz:", "dl.step1": "1. Dosyayı tarayıcıda indirin.", "dl.browser": "Tarayıcıda indir", "dl.step2": "2. \"{file}\" dosyasını bu klasöre koyun:", "dl.folder": "Klasörü aç", "dl.step3": "3. \"Tekrar dene\"ye tıklayın – dosya tanınır ve indirme atlanır.", "dl.error": "Hata: {error}",
         "lang.ai": "Almanca dışındaki tüm diller yapay zekâ ile çevrildi.", "run.hide": "Ayrıntıları gizle", "gen.start_uninstall": "Kaldırma başlatılıyor …", "gen.start_repair": "Kurulum denetleniyor …",
         "btn.next": "İleri", "btn.back": "Geri", "btn.cancel": "İptal", "btn.finish": "Bitir", "btn.browse": "Gözat…", "btn.retry": "Tekrar dene",
         "dir.head": "Kurulum klasörü", "dir.hint": "Oluşturucu ve – istenirse – modelleriyle birlikte Forge buraya kaydedilir.",
@@ -434,6 +445,7 @@ MORE: dict[str, dict[str, str]] = {
     "el": {
         "title": "FM27 Face Generator – Εγκατάσταση", "lang.head": "Επιλογή γλώσσας",
         "lang.hint": "Η γλώσσα ισχύει για την εγκατάσταση και μετά για τη γεννήτρια.",
+        "dl.title": "Η λήψη δεν είναι δυνατή", "dl.head": "Δεν ήταν δυνατή η λήψη του «{name}».", "dl.text": "Πιθανότατα το antivirus ή η προστασία ιστού του διέκοψε τη σύνδεση. Δείτε πώς γίνεται παρ' όλα αυτά:", "dl.step1": "1. Κατεβάστε το αρχείο στον browser.", "dl.browser": "Λήψη στον browser", "dl.step2": "2. Βάλτε το αρχείο «{file}» σε αυτόν τον φάκελο:", "dl.folder": "Άνοιγμα φακέλου", "dl.step3": "3. Πατήστε «Ξανά» – το αρχείο αναγνωρίζεται και η λήψη παραλείπεται.", "dl.error": "Σφάλμα: {error}",
         "lang.ai": "Όλες οι γλώσσες εκτός από τα γερμανικά μεταφράστηκαν με ΤΝ.", "run.hide": "Απόκρυψη λεπτομερειών", "gen.start_uninstall": "Έναρξη απεγκατάστασης …", "gen.start_repair": "Έλεγχος ρύθμισης …",
         "btn.next": "Επόμενο", "btn.back": "Πίσω", "btn.cancel": "Άκυρο", "btn.finish": "Τέλος", "btn.browse": "Αναζήτηση…", "btn.retry": "Ξανά",
         "dir.head": "Φάκελος εγκατάστασης", "dir.hint": "Εδώ αποθηκεύονται η γεννήτρια και – αν θέλετε – το Forge με τα μοντέλα.",
@@ -473,6 +485,7 @@ MORE: dict[str, dict[str, str]] = {
     "id": {
         "title": "FM27 Face Generator – Instalasi", "lang.head": "Pilih bahasa",
         "lang.hint": "Bahasa ini dipakai untuk instalasi lalu untuk generator.",
+        "dl.title": "Unduhan tidak bisa", "dl.head": "\"{name}\" tidak dapat diunduh.", "dl.text": "Kemungkinan antivirus atau perlindungan web-nya memutus koneksi. Begini caranya tetap bisa:", "dl.step1": "1. Unduh file di browser.", "dl.browser": "Unduh di browser", "dl.step2": "2. Taruh file \"{file}\" di folder ini:", "dl.folder": "Buka folder", "dl.step3": "3. Klik \"Coba lagi\" – file dikenali dan unduhan dilewati.", "dl.error": "Kesalahan: {error}",
         "lang.ai": "Semua bahasa selain Jerman diterjemahkan dengan AI.", "run.hide": "Sembunyikan detail", "gen.start_uninstall": "Memulai pencopotan …", "gen.start_repair": "Memeriksa penyiapan …",
         "btn.next": "Lanjut", "btn.back": "Kembali", "btn.cancel": "Batal", "btn.finish": "Selesai", "btn.browse": "Telusuri…", "btn.retry": "Coba lagi",
         "dir.head": "Folder instalasi", "dir.hint": "Generator dan – jika diinginkan – Forge beserta modelnya disimpan di sini.",
@@ -512,6 +525,7 @@ MORE: dict[str, dict[str, str]] = {
     "ja": {
         "title": "FM27 Face Generator – インストール", "lang.head": "言語を選択",
         "lang.hint": "選んだ言語はインストールとその後のジェネレーターで使われます。",
+        "dl.title": "ダウンロードできません", "dl.head": "「{name}」をダウンロードできませんでした。", "dl.text": "ウイルス対策ソフトやそのWeb保護機能が接続を中断した可能性があります。次の方法で続行できます：", "dl.step1": "1. ブラウザーでファイルをダウンロードします。", "dl.browser": "ブラウザーでダウンロード", "dl.step2": "2. ファイル「{file}」をこのフォルダーに置きます：", "dl.folder": "フォルダーを開く", "dl.step3": "3. 「再試行」をクリック – ファイルが認識され、ダウンロードはスキップされます。", "dl.error": "エラー：{error}",
         "lang.ai": "ドイツ語以外の言語はすべてAIで翻訳されています。", "run.hide": "詳細を隠す", "gen.start_uninstall": "アンインストールを開始しています…", "gen.start_repair": "セットアップを確認しています…",
         "btn.next": "次へ", "btn.back": "戻る", "btn.cancel": "キャンセル", "btn.finish": "完了", "btn.browse": "参照…", "btn.retry": "再試行",
         "dir.head": "インストール先フォルダー", "dir.hint": "ジェネレーターと、必要に応じてForgeとモデルがここに保存されます。",
@@ -551,6 +565,7 @@ MORE: dict[str, dict[str, str]] = {
     "ko": {
         "title": "FM27 Face Generator – 설치", "lang.head": "언어 선택",
         "lang.hint": "선택한 언어는 설치와 이후 생성기에 사용됩니다.",
+        "dl.title": "다운로드할 수 없음", "dl.head": "\"{name}\"을(를) 다운로드하지 못했습니다.", "dl.text": "백신 프로그램이나 웹 보호 기능이 연결을 끊었을 가능성이 높습니다. 이렇게 하면 계속할 수 있습니다:", "dl.step1": "1. 브라우저에서 파일을 내려받습니다.", "dl.browser": "브라우저에서 받기", "dl.step2": "2. \"{file}\" 파일을 이 폴더에 넣습니다:", "dl.folder": "폴더 열기", "dl.step3": "3. \"다시 시도\"를 누르면 파일을 인식하고 다운로드를 건너뜁니다.", "dl.error": "오류: {error}",
         "lang.ai": "독일어를 제외한 모든 언어는 AI로 번역되었습니다.", "run.hide": "자세히 숨기기", "gen.start_uninstall": "제거를 시작하는 중 …", "gen.start_repair": "설정을 확인하는 중 …",
         "btn.next": "다음", "btn.back": "뒤로", "btn.cancel": "취소", "btn.finish": "마침", "btn.browse": "찾아보기…", "btn.retry": "다시 시도",
         "dir.head": "설치 폴더", "dir.hint": "생성기와 – 원하는 경우 – Forge 및 모델이 여기에 저장됩니다.",
@@ -590,6 +605,7 @@ MORE: dict[str, dict[str, str]] = {
     "zh": {
         "title": "FM27 Face Generator – 安装", "lang.head": "选择语言",
         "lang.hint": "所选语言用于安装过程，之后也用于生成器。",
+        "dl.title": "无法下载", "dl.head": "无法下载“{name}”。", "dl.text": "可能是杀毒软件或其网页防护中断了连接。可以这样继续：", "dl.step1": "1. 在浏览器中下载该文件。", "dl.browser": "在浏览器中下载", "dl.step2": "2. 把文件“{file}”放到这个文件夹：", "dl.folder": "打开文件夹", "dl.step3": "3. 点击“重试”——文件会被识别，下载将被跳过。", "dl.error": "错误：{error}",
         "lang.ai": "除德语外，所有语言均由 AI 翻译。", "run.hide": "隐藏详情", "gen.start_uninstall": "正在启动卸载…", "gen.start_repair": "正在检查设置…",
         "btn.next": "下一步", "btn.back": "上一步", "btn.cancel": "取消", "btn.finish": "完成", "btn.browse": "浏览…", "btn.retry": "重试",
         "dir.head": "安装文件夹", "dir.hint": "生成器以及（如需要）Forge 和模型都保存在这里。",

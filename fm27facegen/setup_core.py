@@ -40,6 +40,7 @@ NEED_GB_ONLINE = 1
 
 FORGE_URL = ("https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/latest/"
              "webui_forge_cu121_torch231.7z")
+FORGE_ARCHIVE = FORGE_URL.rsplit("/", 1)[1]   # gleicher Name wie beim Download im Browser
 SEVENZIP_URL = "https://www.7-zip.org/a/7zr.exe"
 REALVIS_FILE = "RealVisXL_V5.0_Lightning_fp16.safetensors"
 REALVIS_URL = f"https://huggingface.co/SG161222/RealVisXL_V5.0_Lightning/resolve/main/{REALVIS_FILE}"
@@ -280,6 +281,47 @@ def extract_7z(sevenzip: Path, archive: Path, dest: Path, progress: Callable[[in
         raise RuntimeError(f"7-Zip: Fehler {proc.returncode}")
     if progress:
         progress(100)
+
+
+def windows_tar() -> str | None:
+    """In Windows 10 (1803+) und 11 eingebauter Entpacker (bsdtar/libarchive, kann auch .7z)."""
+    if not IS_WINDOWS:
+        return None
+    cand = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "tar.exe"
+    return str(cand) if cand.is_file() else shutil.which("tar")
+
+
+def extract_tar(archive: Path, dest: Path, progress: Callable[[float], None] | None = None,
+                cancel: threading.Event | None = None, tar: str | None = None) -> None:
+    """Ersatz für 7-Zip. Fortschritt grob über die Anzahl entpackter Dateien (-v listet jede Datei)."""
+    tar = tar or windows_tar()
+    if tar is None:
+        raise RuntimeError("tar fehlt")
+    dest.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen([tar, "-xvf", str(archive), "-C", str(dest)], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace",
+                            creationflags=CREATE_NO_WINDOW if IS_WINDOWS else 0)
+    assert proc.stdout is not None
+    n, tail = 0, []
+    for line in proc.stdout:
+        n += 1
+        tail = (tail + [line.strip()])[-5:]
+        if progress and n % 200 == 0:
+            progress(min(0.95, n / 60000))   # Forge-Paket: einige zehntausend Dateien
+        if cancel is not None and cancel.is_set():
+            proc.kill()
+            raise Cancelled
+    if proc.wait() != 0:
+        raise RuntimeError("tar: " + " | ".join(tail))
+    if progress:
+        progress(1.0)
+
+
+def open_folder(path: Path) -> None:
+    if IS_WINDOWS:
+        os.startfile(str(path))  # type: ignore[attr-defined]  # noqa: S606
+    else:
+        subprocess.Popen(["xdg-open", str(path)])
 
 
 def find_forge_root(folder: str | Path) -> Path | None:

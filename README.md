@@ -486,6 +486,23 @@ later just pick it from the list.
 
 ## Troubleshooting
 
+**Installer: download fails** (e.g. "Connection aborted … PermissionError")? Usually your antivirus or its web
+protection interrupted the installer's connection – downloading in the browser still works. The installer then shows
+a window with **"Download in browser"** and **"Open folder"**: download the file, put it into the folder shown,
+click **"Try again"** – the file is detected and the download is skipped. If the unpacker (7-Zip) can't be
+downloaded, the installer automatically uses the unpacker built into Windows.
+
+| File | Link | Folder (for installation folder `C:\FM27FaceGenerator`) |
+|---|---|---|
+| `7zr.exe` | https://www.7-zip.org/a/7zr.exe | `C:\FM27FaceGenerator\downloads` |
+| `webui_forge_cu121_torch231.7z` | https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/latest/webui_forge_cu121_torch231.7z | `C:\FM27FaceGenerator\downloads` |
+| `RealVisXL_V5.0_Lightning_fp16.safetensors` | https://huggingface.co/SG161222/RealVisXL_V5.0_Lightning/resolve/main/RealVisXL_V5.0_Lightning_fp16.safetensors | `C:\FM27FaceGenerator\downloads\models\Stable-diffusion` |
+| `ip-adapter-faceid-plusv2_sdxl.bin` | https://huggingface.co/h94/IP-Adapter-FaceID/resolve/main/ip-adapter-faceid-plusv2_sdxl.bin | `C:\FM27FaceGenerator\downloads\models\ControlNet` |
+| `ip-adapter-faceid-plusv2_sdxl_lora.safetensors` | https://huggingface.co/h94/IP-Adapter-FaceID/resolve/main/ip-adapter-faceid-plusv2_sdxl_lora.safetensors | `C:\FM27FaceGenerator\downloads\models\Lora` |
+
+With an existing Forge ("I already have it") the models go straight into Forge's `models\…` folders – the window in
+the installer always shows the right folder.
+
 **Images take too long (local)?** After each run the status bar shows e.g. "Ø 6.1 s per image (AI 4.9 s,
 post-processing 1.2 s)", every single time is in `%APPDATA%\FM27FaceGenerator\timing.log`. If the AI part is high:
 plug the laptop in and use the best-performance mode, have a Lightning/Turbo model active in Forge (e.g. RealVisXL

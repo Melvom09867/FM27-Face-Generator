@@ -496,6 +496,23 @@ Mit **„Vereins-Vorlage → Speichern…“** merkt sich der Generator die Komb
 
 ## Problemlösung
 
+**Installer: Download scheitert** (z. B. „Connection aborted … PermissionError“)? Dann hat meist der Virenscanner
+oder dessen Web-Schutz die Verbindung des Installers unterbrochen – im Browser klappt der Download trotzdem. Der
+Installer zeigt dafür ein Fenster mit **„Im Browser herunterladen“** und **„Ordner öffnen“**: Datei laden, in den
+angezeigten Ordner legen, **„Erneut versuchen“** – die Datei wird erkannt und der Download übersprungen. Klappt der
+Entpacker (7-Zip) nicht, nutzt der Installer automatisch den in Windows eingebauten Entpacker.
+
+| Datei | Link | Ordner (bei Installationsordner `C:\FM27FaceGenerator`) |
+|---|---|---|
+| `7zr.exe` | https://www.7-zip.org/a/7zr.exe | `C:\FM27FaceGenerator\downloads` |
+| `webui_forge_cu121_torch231.7z` | https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/latest/webui_forge_cu121_torch231.7z | `C:\FM27FaceGenerator\downloads` |
+| `RealVisXL_V5.0_Lightning_fp16.safetensors` | https://huggingface.co/SG161222/RealVisXL_V5.0_Lightning/resolve/main/RealVisXL_V5.0_Lightning_fp16.safetensors | `C:\FM27FaceGenerator\downloads\models\Stable-diffusion` |
+| `ip-adapter-faceid-plusv2_sdxl.bin` | https://huggingface.co/h94/IP-Adapter-FaceID/resolve/main/ip-adapter-faceid-plusv2_sdxl.bin | `C:\FM27FaceGenerator\downloads\models\ControlNet` |
+| `ip-adapter-faceid-plusv2_sdxl_lora.safetensors` | https://huggingface.co/h94/IP-Adapter-FaceID/resolve/main/ip-adapter-faceid-plusv2_sdxl_lora.safetensors | `C:\FM27FaceGenerator\downloads\models\Lora` |
+
+Mit vorhandenem Forge („Hab ich schon“) liegen die Modelle direkt in Forges `models\…`-Ordnern – das Fenster im
+Installer zeigt immer den richtigen Ordner an.
+
 **Bilder dauern zu lange (lokal)?** Nach jedem Durchlauf steht unten z. B. „Ø 6,1 s pro Bild (KI 4,9 s,
 Nachbearbeitung 1,2 s)“, jede Einzelzeit steht in `%APPDATA%\FM27FaceGenerator\timing.log`. Ist der KI-Anteil hoch:
 Laptop ans Netzteil und in den Höchstleistungs-Modus, in Forge ein Lightning-/Turbo-Modell (z. B. RealVisXL

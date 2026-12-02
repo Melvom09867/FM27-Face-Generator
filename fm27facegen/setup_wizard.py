@@ -80,6 +80,7 @@ class Engine:
         self.lock = threading.Lock()
         self.log: collections.deque[str] = collections.deque(maxlen=400)
         self.error: tuple[str, str] | None = None
+        self.download_failed: DownloadFailed | None = None
         self.finished = False
         self.faceid_ok = False
         self.forge_dir: Path | None = plan.forge_dir
@@ -195,6 +196,7 @@ class Engine:
             self.error = ("cancel", "")
         except StepError as exc:
             self.error = (exc.key, str(exc.cause))
+            self.download_failed = exc.cause if isinstance(exc.cause, DownloadFailed) else None
             self.say(f"✗ {exc.cause}")
         except Exception as exc:  # noqa: BLE001
             self.error = ("?", str(exc))
@@ -203,14 +205,26 @@ class Engine:
                 self.forge.stop()
 
     # ---------------------------------------------------------------- Hilfen
-    def _dl(self, s: Step, url: str, target: Path, expected: int = 0) -> None:
-        s.total_b = expected
+    def _dl(self, s: Step, url: str, target: Path, expected: int = 0, name: str = "",
+            prog: Callable[[int, int], None] | None = None) -> None:
+        """Download mit Fortschritt. Scheitert er (auch nach mehreren Versuchen), gibt es DownloadFailed: die
+        Oberfläche bietet dann den Weg über den Browser an (Datei in den Zielordner legen -> wird erkannt)."""
+        if prog is None:
+            s.total_b = expected
 
-        def prog(done: int, total: int) -> None:
-            s.done_b, s.total_b = done, total or expected or done
-            s.speed.add(done)
-            s.frac = done / s.total_b if s.total_b else 0
-        core.download(url, target, prog, self.cancel)
+            def prog(done: int, total: int) -> None:
+                s.done_b, s.total_b = done, total or expected or done
+                s.speed.add(done)
+                s.frac = done / s.total_b if s.total_b else 0
+        try:
+            core.download(url, target, prog, self.cancel, retries=8)
+        except core.Cancelled:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            part = target.with_name(target.name + ".part")
+            got = part.stat().st_size if part.exists() else 0
+            self.say(f"✗ {target.name}: {core.fmt_bytes(got)} geladen – {exc}")
+            raise DownloadFailed(name or target.name, url, target, exc) from exc
 
     def _forge_root_installed(self) -> Path | None:
         base = self.plan.install_dir / core.FORGE_SUB
@@ -235,21 +249,37 @@ class Engine:
         if self._forge_root_installed():
             s.status = "skip"
             return
-        self._dl(s, core.SEVENZIP_URL, self.downloads / "7zr.exe", 600_000)
+        try:
+            self._dl(s, core.SEVENZIP_URL, self.downloads / "7zr.exe", 600_000, "7-Zip (7zr.exe)")
+        except DownloadFailed as exc:
+            # Ersatz: in Windows 10/11 eingebauter Entpacker (tar) – dann braucht es keine .exe aus dem Netz
+            if core.windows_tar() is None:
+                raise
+            self.say(f"7-Zip nicht ladbar ({exc}) – nutze den Windows-Entpacker (tar).")
+            s.status = "skip"
 
     def _s_forge_dl(self, s: Step) -> None:
         if self._forge_root_installed():
             s.status = "skip"
             return
-        self._dl(s, core.FORGE_URL, self.downloads / "webui_forge.7z", 1_800_000_000)
+        self._dl(s, core.FORGE_URL, self.downloads / core.FORGE_ARCHIVE, 1_800_000_000, "Forge")
 
     def _s_extract(self, s: Step) -> None:
         root = self._forge_root_installed()
         if root is None:
             base = self.plan.install_dir / core.FORGE_SUB
-            archive = self.downloads / "webui_forge.7z"
-            core.extract_7z(self.downloads / "7zr.exe", archive, base,
-                            lambda p: setattr(s, "frac", p / 100), self.cancel)
+            archive = self.downloads / core.FORGE_ARCHIVE
+            sevenzip = self.downloads / "7zr.exe"
+            if sevenzip.is_file():
+                core.extract_7z(sevenzip, archive, base, lambda p: setattr(s, "frac", p / 100), self.cancel)
+            else:
+                try:
+                    core.extract_tar(archive, base, lambda f: setattr(s, "frac", f), self.cancel)
+                except core.Cancelled:
+                    raise
+                except Exception as exc:  # noqa: BLE001 – Windows-Entpacker kann das Paket nicht -> 7-Zip von Hand
+                    self.say(f"tar: {exc}")
+                    raise DownloadFailed("7-Zip (7zr.exe)", core.SEVENZIP_URL, sevenzip, exc) from exc
             root = core.find_forge_root(base)
             if root is None:
                 raise RuntimeError("run.bat nicht gefunden")
@@ -301,7 +331,8 @@ class Engine:
         if fd is not None and core.realvis_present(fd):
             s.status = "skip"
             return
-        self._dl(s, core.REALVIS_URL, self._model_target("Stable-diffusion", core.REALVIS_FILE), 6_938_040_682)
+        self._dl(s, core.REALVIS_URL, self._model_target("Stable-diffusion", core.REALVIS_FILE), 6_938_040_682,
+                 "RealVisXL V5.0 Lightning")
 
     def _s_faceid(self, s: Step) -> None:
         from . import faceid
@@ -320,7 +351,7 @@ class Engine:
                 s.done_b = base + done
                 s.speed.add(s.done_b)
                 s.frac = s.done_b / total
-            core.download(faceid.HF + name, target, prog, self.cancel)
+            self._dl(s, faceid.HF + name, target, size, f"FaceID ({name})", prog)
             done_before += size
         if done_before >= total and s.done_b == 0:
             s.status = "skip"
@@ -414,6 +445,14 @@ class Engine:
             except OSError as exc:
                 self.say(f"Registry: {exc}")
         shutil.rmtree(self.downloads, ignore_errors=True)
+
+
+class DownloadFailed(Exception):
+    """Download ging nicht (meist Virenscanner/Web-Schutz). Enthält alles für den Weg über den Browser."""
+
+    def __init__(self, name: str, url: str, target: Path, cause: BaseException):
+        super().__init__(str(cause))
+        self.name, self.url, self.target, self.cause = name, url, target, cause
 
 
 class StepError(Exception):
@@ -795,7 +834,10 @@ class Wizard(tk.Tk):
                 return
             key, msg = e.error
             name = st("step." + key) if key not in ("?",) else "?"
-            messagebox.showerror(st("title"), st("run.error", step=name, error=msg[:600]), parent=self)
+            if e.download_failed is not None:
+                self._download_help(e.download_failed)
+            else:
+                messagebox.showerror(st("title"), st("run.error", step=name, error=msg[:600]), parent=self)
             for w in self.btnbar.winfo_children():
                 w.destroy()
             ttk.Button(self.btnbar, text=st("btn.retry"), style="Accent.TButton",
@@ -804,6 +846,44 @@ class Wizard(tk.Tk):
             self.engine = None
             return
         self.after(250, self._poll)
+
+    def _download_help(self, d: DownloadFailed) -> None:
+        """Download scheitert (z. B. Virenscanner): Weg über den Browser anbieten – Datei in den Ordner legen,
+        dann 'Erneut versuchen'; der Installer erkennt sie und überspringt den Download."""
+        import webbrowser
+        win = tk.Toplevel(self)
+        win.title(st("dl.title"))
+        win.transient(self)
+        win.configure(bg=self.c["bg"])
+        f = ttk.Frame(win, padding=16)
+        f.pack(fill="both", expand=True)
+        ttk.Label(f, text=st("dl.head", name=d.name), style="Head.TLabel", wraplength=520,
+                  justify="left").pack(anchor="w")
+        ttk.Label(f, text=st("dl.text"), wraplength=520, justify="left").pack(anchor="w", pady=(6, 10))
+        rows = ((st("dl.step1"), st("dl.browser"), lambda: webbrowser.open(d.url)),
+                (st("dl.step2", file=d.target.name), st("dl.folder"),
+                 lambda: (d.target.parent.mkdir(parents=True, exist_ok=True), core.open_folder(d.target.parent))))
+        for text, btn, cmd in rows:
+            r = ttk.Frame(f)
+            r.pack(fill="x", pady=2)
+            ttk.Label(r, text=text, wraplength=360, justify="left").pack(side="left", anchor="w")
+            ttk.Button(r, text=btn, command=cmd).pack(side="right")
+        ttk.Label(f, text=str(d.target.parent), style="Hint.TLabel", wraplength=520).pack(anchor="w", pady=(2, 0))
+        ttk.Label(f, text=st("dl.step3"), wraplength=520, justify="left").pack(anchor="w", pady=(6, 0))
+        ttk.Label(f, text=st("dl.error", error=str(d.cause)[:200]), style="Hint.TLabel", wraplength=520,
+                  justify="left").pack(anchor="w", pady=(10, 0))
+
+        def retry() -> None:
+            win.destroy()
+            self.page_run(self.title())
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=(12, 0))
+        ttk.Button(bar, text=st("btn.retry"), style="Accent.TButton", command=retry).pack(side="right")
+        ttk.Button(bar, text=st("btn.cancel"), command=win.destroy).pack(side="right", padx=(0, 6))
+        win.update_idletasks()
+        win.geometry(f"+{self.winfo_rootx() + max(0, (self.winfo_width() - win.winfo_reqwidth()) // 2)}"
+                     f"+{self.winfo_rooty() + max(0, (self.winfo_height() - win.winfo_reqheight()) // 3)}")
+        win.grab_set()
 
     # ---------------------------------------------------------------- 5 Fertig
     def page_done(self) -> None:
