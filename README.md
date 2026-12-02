@@ -2,6 +2,16 @@
 
 🇩🇪 *Deutsche Anleitung: [LIESMICH.md](LIESMICH.md)*
 
+## ⚠️ Windows warns on download and start – that's normal
+
+The installer isn't paid-signed (yet), so Windows doesn't know it.
+
+- **In the browser:** click "…" next to the file → **"Keep"** (Chrome: **"Download anyway"**) → **"Show more"** →
+  **"Keep anyway"**
+- **When starting:** **"More info"** → **"Run anyway"**
+
+The EXE is built automatically and publicly traceable from this source code.
+
 Creates **realistic player faces for Football Manager 27** in the right format
 (**250 × 250 px, PNG**) – e.g. for your new youth intake. You then simply drag the images onto
 the player in the game with the **FaceDrop** mod.
@@ -30,7 +40,7 @@ else – the installer takes care of it.
 ### 1. Download the installer
 
 On this project's GitHub page click **Releases** on the right and download **`FM27-Setup.exe`** from the latest
-release. (The ZIP file next to it is only used by the generator for updates.)
+release. Please do **not** download `FM27-FaceGenerator-win.zip` – the generator uses it automatically for its update.
 
 ### 2. Run the installer
 
@@ -42,7 +52,7 @@ release. (The ZIP file next to it is only used by the generator for updates.)
    Please not under "Program Files" and without accents in the path – Forge can't handle that. The installer shows
    the free space and your graphics card.
 5. **Choose the image AI:**
-   - **"Install Forge"** (recommended with an NVIDIA graphics card): downloads Stable Diffusion WebUI Forge (by
+   - **"Install Forge"** (for NVIDIA graphics cards only): downloads Stable Diffusion WebUI Forge (by
      lllyasviel), the image model RealVisXL V5.0 Lightning (by SG161222) and the face extension IP-Adapter FaceID
      (by h94) – each **directly from its creator**, the credits are shown in the window. Needs approx. 25 GB and,
      depending on your internet, 20–60 minutes.

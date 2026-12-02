@@ -2,6 +2,16 @@
 
 🇬🇧 *English version: [README.md](README.md)*
 
+## ⚠️ Windows warnt beim Download und Start – das ist normal
+
+Der Installer ist (noch) nicht kostenpflichtig signiert, deshalb kennt Windows ihn nicht.
+
+- **Im Browser:** bei der Datei auf „…“ → **„Behalten“** (Chrome: **„Trotzdem herunterladen“**) →
+  **„Weitere Informationen“** → **„Trotzdem behalten“**
+- **Beim Start:** **„Weitere Informationen“** → **„Trotzdem ausführen“**
+
+Die EXE wird automatisch und öffentlich nachvollziehbar aus diesem Quellcode gebaut.
+
 Erzeugt **realistische Spielergesichter für Football Manager 27** im passenden Format
 (**250 × 250 px, PNG**), z. B. für deine neuen Jugendspieler. Die Bilder ziehst du anschließend
 mit der Mod **FaceDrop** einfach auf den Spieler im Spiel.
@@ -30,7 +40,8 @@ installieren – das erledigt der Installer.
 ### 1. Installer herunterladen
 
 Auf der GitHub-Seite dieses Projekts rechts auf **Releases** klicken und beim neuesten Release
-**`FM27-Setup.exe`** herunterladen. (Die ebenfalls vorhandene ZIP-Datei braucht der Generator nur für Updates.)
+**`FM27-Setup.exe`** herunterladen. Die ebenfalls vorhandene `FM27-FaceGenerator-win.zip` bitte **nicht** herunterladen – die nutzt der Generator
+automatisch für sein Update.
 
 ### 2. Installer starten
 
@@ -43,7 +54,7 @@ Auf der GitHub-Seite dieses Projekts rechts auf **Releases** klicken und beim ne
    Bitte nicht unter „Programme“ und ohne Umlaute im Pfad – Forge kommt damit nicht zurecht. Der Installer zeigt
    den freien Speicher und deine Grafikkarte an.
 5. **Bild-KI wählen:**
-   - **„Forge installieren“** (empfohlen mit NVIDIA-Grafikkarte): lädt Stable Diffusion WebUI Forge (von
+   - **„Forge installieren“** (nur für NVIDIA-Grafikkarten): lädt Stable Diffusion WebUI Forge (von
      lllyasviel), das Bildmodell RealVisXL V5.0 Lightning (von SG161222) und die Gesichts-Erweiterung
      IP-Adapter FaceID (von h94) – jeweils **direkt beim Ersteller**, die Credits stehen im Fenster. Braucht ca.
      25 GB und je nach Internet 20–60 Minuten.

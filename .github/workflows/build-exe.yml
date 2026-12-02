@@ -96,14 +96,25 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: ${{ inputs.prerelease == true }}
           body: |
+            ## ⚠️ Windows warnt beim Download und Start – das ist normal / Windows warns on download and start – that's normal
+            Der Installer ist (noch) nicht kostenpflichtig signiert, deshalb kennt Windows ihn nicht.
+            **Im Browser:** bei der Datei auf „…“ → **„Behalten“** (Chrome: **„Trotzdem herunterladen“**) → **„Weitere Informationen“** → **„Trotzdem behalten“**
+            **Beim Start:** **„Weitere Informationen“** → **„Trotzdem ausführen“**
+
+            The installer isn't paid-signed (yet), so Windows doesn't know it.
+            **In the browser:** click "…" next to the file → **"Keep"** (Chrome: **"Download anyway"**) → **"Show more"** → **"Keep anyway"**
+            **When starting:** **"More info"** → **"Run anyway"**
+
+            ---
+
             Windows-Programm zum Erzeugen realistischer Spielergesichter (250 × 250 px, PNG) für Football Manager 27.
 
-            **Download:** `FM27-Setup.exe` unten herunterladen und starten. Der Installer richtet alles ein – auf Wunsch auch Stable Diffusion WebUI Forge (lllyasviel), das Bildmodell RealVisXL V5.0 Lightning (SG161222) und die Gesichts-Erweiterung IP-Adapter FaceID (h94). Alles wird direkt beim jeweiligen Ersteller geladen.
-            (`FM27-FaceGenerator-win.zip` wird für das Update im Programm gebraucht.)
+            **Download:** `FM27-Setup.exe` unten herunterladen und starten. Der Installer richtet alles ein – auf Wunsch auch Stable Diffusion WebUI Forge (lllyasviel, **für NVIDIA-Grafikkarten** – ohne NVIDIA-Karte gibt es den Online-Modus), das Bildmodell RealVisXL V5.0 Lightning (SG161222) und die Gesichts-Erweiterung IP-Adapter FaceID (h94). Alles wird direkt beim jeweiligen Ersteller geladen.
+            `FM27-FaceGenerator-win.zip` bitte **nicht** herunterladen – die nutzt der Generator automatisch für sein Update.
 
             Windows app that creates realistic player faces (250 × 250 px, PNG) for Football Manager 27.
-            Download `FM27-Setup.exe` below and run it. The installer sets everything up – optionally also Stable Diffusion WebUI Forge (lllyasviel), the image model RealVisXL V5.0 Lightning (SG161222) and the face extension IP-Adapter FaceID (h94), each downloaded directly from its creator.
-            (`FM27-FaceGenerator-win.zip` is used by the in-app update.)
+            Download `FM27-Setup.exe` below and run it. The installer sets everything up – optionally also Stable Diffusion WebUI Forge (lllyasviel, **for NVIDIA graphics cards** – without an NVIDIA card there's the online mode), the image model RealVisXL V5.0 Lightning (SG161222) and the face extension IP-Adapter FaceID (h94), each downloaded directly from its creator.
+            Please do **not** download `FM27-FaceGenerator-win.zip` – the generator uses it automatically for its update.
             Languages: 20 (all FM27 languages except Arabic) – translations except German are AI-generated.
           files: |
             FM27-Setup.exe
