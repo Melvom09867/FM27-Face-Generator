@@ -247,12 +247,54 @@ def test_first_start_progress_marks():
 
 def test_remaining_time_uses_parallel_chains():
     e = wiz.Engine(wiz.Plan(install_dir=Path("/tmp/x"), mode="local", forge="install"))
+    pre = sum(s.est for s in e.steps if s.chain == "P")
     a = sum(s.est for s in e.steps if s.chain == "A")
     b = sum(s.est for s in e.steps if s.chain == "B")
     rest = sum(s.est for s in e.steps if s.chain == "S")
-    assert e.remaining() == pytest.approx(max(a, b) + rest)
+    assert [s.key for s in e.steps if s.chain == "P"] == ["7zip", "forge_dl"]   # Forge zuerst allein
+    assert e.remaining() == pytest.approx(pre + max(a, b) + rest)
     s = e.step("realvis")
     s.status, s.total_b, s.done_b, s.t0 = "run", 1000, 500, time.monotonic()
     s.speed.add(0, now=1.0)
     s.speed.add(500, now=6.0)                     # 100 B/s -> 5 s Rest
     assert s.remaining() == pytest.approx(5.0)
+
+
+def test_only_one_download_at_a_time(tmp_path, monkeypatch):
+    """Forge lädt allein; RealVis/FaceID starten erst danach (parallel zum Entpacken), nie zwei Downloads zugleich."""
+    import threading
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr(core, "payload_zip", lambda: _payload(tmp_path))
+    active, peak, order = [0], [0], []
+    lock = threading.Lock()
+
+    def fake_download(url, target, progress=None, cancel=None, session=None, retries=5):
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+            order.append(target.name)
+        time.sleep(0.05)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"x")
+        with lock:
+            active[0] -= 1
+        return target
+
+    def fake_extract(sevenzip, archive, dest, progress=None, cancel=None):
+        time.sleep(0.1)
+        _fake_forge(dest / "webui_forge_cu121_torch231")
+    monkeypatch.setattr(core, "download", fake_download)
+    monkeypatch.setattr(core, "extract_7z", fake_extract)
+    monkeypatch.setattr(core, "update_forge", lambda *a, **k: 0)
+    monkeypatch.setattr(wiz.Engine, "_s_first", lambda self, s: self._place_models())
+    monkeypatch.setattr(core, "select_realvis", lambda url: "x")
+    monkeypatch.setattr(core, "api_json", lambda *a, **k: {"images": ["AAAA"]})
+    monkeypatch.setattr(core, "test_faceid", lambda url, b64: "")
+    e = wiz.Engine(wiz.Plan(install_dir=tmp_path / "inst", mode="local", forge="install"))
+    e._main()
+    assert e.finished, e.error
+    assert peak[0] == 1
+    assert order[:2] == ["7zr.exe", "webui_forge.7z"] and order[2] == core.REALVIS_FILE
+    root = core.find_forge_root(tmp_path / "inst" / "Forge")
+    assert (core.models_root(root) / "Stable-diffusion" / core.REALVIS_FILE).is_file()
+    assert core.Manifest.load(tmp_path / "inst").forge_ours

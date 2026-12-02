@@ -5,6 +5,7 @@ MORE: dict[str, dict[str, str]] = {
     "it": {
         "title": "FM27 Face Generator – Installazione", "lang.head": "Scegli la lingua",
         "lang.hint": "La lingua vale per l'installazione e poi per il generatore.",
+        "lang.ai": "Tutte le lingue tranne il tedesco sono state tradotte con l'IA.", "run.hide": "Nascondi dettagli", "gen.start_uninstall": "Avvio della disinstallazione …", "gen.start_repair": "Verifica della configurazione …",
         "btn.next": "Avanti", "btn.back": "Indietro", "btn.cancel": "Annulla", "btn.finish": "Fine", "btn.browse": "Sfoglia…", "btn.retry": "Riprova",
         "dir.head": "Cartella di installazione", "dir.hint": "Qui vengono salvati il generatore e, se desiderato, Forge con i modelli.",
         "dir.free": "Spazio libero: {free} – necessario: circa {need} GB", "dir.desktop": "Collegamento sul desktop", "dir.startmenu": "Voce nel menu Start",
@@ -43,6 +44,7 @@ MORE: dict[str, dict[str, str]] = {
     "fr": {
         "title": "FM27 Face Generator – Installation", "lang.head": "Choisir la langue",
         "lang.hint": "La langue s'applique à l'installation puis au générateur.",
+        "lang.ai": "Toutes les langues sauf l'allemand ont été traduites par IA.", "run.hide": "Masquer les détails", "gen.start_uninstall": "Lancement de la désinstallation …", "gen.start_repair": "Vérification de la configuration …",
         "btn.next": "Suivant", "btn.back": "Retour", "btn.cancel": "Annuler", "btn.finish": "Terminer", "btn.browse": "Parcourir…", "btn.retry": "Réessayer",
         "dir.head": "Dossier d'installation", "dir.hint": "Le générateur et, si souhaité, Forge avec ses modèles sont enregistrés ici.",
         "dir.free": "Espace libre : {free} – nécessaire : env. {need} Go", "dir.desktop": "Raccourci sur le bureau", "dir.startmenu": "Entrée dans le menu Démarrer",
@@ -81,6 +83,7 @@ MORE: dict[str, dict[str, str]] = {
     "es": {
         "title": "FM27 Face Generator – Instalación", "lang.head": "Elegir idioma",
         "lang.hint": "El idioma se usa en la instalación y después en el generador.",
+        "lang.ai": "Todos los idiomas excepto el alemán se tradujeron con IA.", "run.hide": "Ocultar detalles", "gen.start_uninstall": "Iniciando la desinstalación …", "gen.start_repair": "Comprobando la configuración …",
         "btn.next": "Siguiente", "btn.back": "Atrás", "btn.cancel": "Cancelar", "btn.finish": "Finalizar", "btn.browse": "Examinar…", "btn.retry": "Reintentar",
         "dir.head": "Carpeta de instalación", "dir.hint": "Aquí se guardan el generador y, si quieres, Forge con los modelos.",
         "dir.free": "Espacio libre: {free} – necesario: aprox. {need} GB", "dir.desktop": "Acceso directo en el escritorio", "dir.startmenu": "Entrada en el menú Inicio",
@@ -119,6 +122,7 @@ MORE: dict[str, dict[str, str]] = {
     "pt": {
         "title": "FM27 Face Generator – Instalação", "lang.head": "Escolher idioma",
         "lang.hint": "O idioma vale para a instalação e depois para o gerador.",
+        "lang.ai": "Todos os idiomas, exceto o alemão, foram traduzidos com IA.", "run.hide": "Ocultar detalhes", "gen.start_uninstall": "Iniciando a desinstalação …", "gen.start_repair": "Verificando a configuração …",
         "btn.next": "Avançar", "btn.back": "Voltar", "btn.cancel": "Cancelar", "btn.finish": "Concluir", "btn.browse": "Procurar…", "btn.retry": "Tentar de novo",
         "dir.head": "Pasta de instalação", "dir.hint": "Aqui ficam o gerador e, se quiser, o Forge com os modelos.",
         "dir.free": "Espaço livre: {free} – necessário: cerca de {need} GB", "dir.desktop": "Atalho na área de trabalho", "dir.startmenu": "Entrada no menu Iniciar",
@@ -157,6 +161,7 @@ MORE: dict[str, dict[str, str]] = {
     "nl": {
         "title": "FM27 Face Generator – Installatie", "lang.head": "Taal kiezen",
         "lang.hint": "De taal geldt voor de installatie en daarna voor de generator.",
+        "lang.ai": "Alle talen behalve Duits zijn met AI vertaald.", "run.hide": "Details verbergen", "gen.start_uninstall": "Verwijderen wordt gestart …", "gen.start_repair": "Inrichting wordt gecontroleerd …",
         "btn.next": "Volgende", "btn.back": "Terug", "btn.cancel": "Annuleren", "btn.finish": "Voltooien", "btn.browse": "Bladeren…", "btn.retry": "Opnieuw proberen",
         "dir.head": "Installatiemap", "dir.hint": "Hier worden de generator en – indien gewenst – Forge met de modellen opgeslagen.",
         "dir.free": "Vrije ruimte: {free} – nodig: ca. {need} GB", "dir.desktop": "Snelkoppeling op het bureaublad", "dir.startmenu": "Item in het startmenu",
@@ -195,6 +200,7 @@ MORE: dict[str, dict[str, str]] = {
     "da": {
         "title": "FM27 Face Generator – Installation", "lang.head": "Vælg sprog",
         "lang.hint": "Sproget bruges til installationen og bagefter i generatoren.",
+        "lang.ai": "Alle sprog undtagen tysk er oversat med AI.", "run.hide": "Skjul detaljer", "gen.start_uninstall": "Afinstallation startes …", "gen.start_repair": "Opsætningen kontrolleres …",
         "btn.next": "Næste", "btn.back": "Tilbage", "btn.cancel": "Annuller", "btn.finish": "Udfør", "btn.browse": "Gennemse…", "btn.retry": "Prøv igen",
         "dir.head": "Installationsmappe", "dir.hint": "Her gemmes generatoren og – hvis ønsket – Forge med modellerne.",
         "dir.free": "Ledig plads: {free} – kræves: ca. {need} GB", "dir.desktop": "Genvej på skrivebordet", "dir.startmenu": "Post i startmenuen",
@@ -233,6 +239,7 @@ MORE: dict[str, dict[str, str]] = {
     "no": {
         "title": "FM27 Face Generator – Installasjon", "lang.head": "Velg språk",
         "lang.hint": "Språket brukes i installasjonen og deretter i generatoren.",
+        "lang.ai": "Alle språk unntatt tysk er oversatt med KI.", "run.hide": "Skjul detaljer", "gen.start_uninstall": "Avinstallering startes …", "gen.start_repair": "Oppsettet kontrolleres …",
         "btn.next": "Neste", "btn.back": "Tilbake", "btn.cancel": "Avbryt", "btn.finish": "Fullfør", "btn.browse": "Bla gjennom…", "btn.retry": "Prøv igjen",
         "dir.head": "Installasjonsmappe", "dir.hint": "Her lagres generatoren og – om ønsket – Forge med modellene.",
         "dir.free": "Ledig plass: {free} – trengs: ca. {need} GB", "dir.desktop": "Snarvei på skrivebordet", "dir.startmenu": "Oppføring i startmenyen",
@@ -271,6 +278,7 @@ MORE: dict[str, dict[str, str]] = {
     "sv": {
         "title": "FM27 Face Generator – Installation", "lang.head": "Välj språk",
         "lang.hint": "Språket gäller för installationen och sedan för generatorn.",
+        "lang.ai": "Alla språk utom tyska har översatts med AI.", "run.hide": "Dölj detaljer", "gen.start_uninstall": "Avinstallationen startas …", "gen.start_repair": "Installationen kontrolleras …",
         "btn.next": "Nästa", "btn.back": "Tillbaka", "btn.cancel": "Avbryt", "btn.finish": "Slutför", "btn.browse": "Bläddra…", "btn.retry": "Försök igen",
         "dir.head": "Installationsmapp", "dir.hint": "Här sparas generatorn och – om du vill – Forge med modellerna.",
         "dir.free": "Ledigt utrymme: {free} – behövs: ca {need} GB", "dir.desktop": "Genväg på skrivbordet", "dir.startmenu": "Post i Start-menyn",
@@ -309,6 +317,7 @@ MORE: dict[str, dict[str, str]] = {
     "pl": {
         "title": "FM27 Face Generator – instalacja", "lang.head": "Wybierz język",
         "lang.hint": "Język dotyczy instalacji, a potem generatora.",
+        "lang.ai": "Wszystkie języki poza niemieckim przetłumaczono za pomocą AI.", "run.hide": "Ukryj szczegóły", "gen.start_uninstall": "Uruchamianie deinstalacji …", "gen.start_repair": "Sprawdzanie konfiguracji …",
         "btn.next": "Dalej", "btn.back": "Wstecz", "btn.cancel": "Anuluj", "btn.finish": "Zakończ", "btn.browse": "Przeglądaj…", "btn.retry": "Spróbuj ponownie",
         "dir.head": "Folder instalacji", "dir.hint": "Tu zapisywany jest generator oraz – jeśli chcesz – Forge z modelami.",
         "dir.free": "Wolne miejsce: {free} – potrzeba: ok. {need} GB", "dir.desktop": "Skrót na pulpicie", "dir.startmenu": "Wpis w menu Start",
@@ -347,6 +356,7 @@ MORE: dict[str, dict[str, str]] = {
     "ru": {
         "title": "FM27 Face Generator – установка", "lang.head": "Выберите язык",
         "lang.hint": "Язык используется при установке и затем в генераторе.",
+        "lang.ai": "Все языки, кроме немецкого, переведены с помощью ИИ.", "run.hide": "Скрыть подробности", "gen.start_uninstall": "Запуск удаления …", "gen.start_repair": "Проверка настройки …",
         "btn.next": "Далее", "btn.back": "Назад", "btn.cancel": "Отмена", "btn.finish": "Готово", "btn.browse": "Обзор…", "btn.retry": "Повторить",
         "dir.head": "Папка установки", "dir.hint": "Здесь хранятся генератор и – при желании – Forge с моделями.",
         "dir.free": "Свободно: {free} – нужно: около {need} ГБ", "dir.desktop": "Ярлык на рабочем столе", "dir.startmenu": "Пункт в меню «Пуск»",
@@ -385,6 +395,7 @@ MORE: dict[str, dict[str, str]] = {
     "tr": {
         "title": "FM27 Face Generator – Kurulum", "lang.head": "Dil seçin",
         "lang.hint": "Dil kurulumda ve sonra oluşturucuda kullanılır.",
+        "lang.ai": "Almanca dışındaki tüm diller yapay zekâ ile çevrildi.", "run.hide": "Ayrıntıları gizle", "gen.start_uninstall": "Kaldırma başlatılıyor …", "gen.start_repair": "Kurulum denetleniyor …",
         "btn.next": "İleri", "btn.back": "Geri", "btn.cancel": "İptal", "btn.finish": "Bitir", "btn.browse": "Gözat…", "btn.retry": "Tekrar dene",
         "dir.head": "Kurulum klasörü", "dir.hint": "Oluşturucu ve – istenirse – modelleriyle birlikte Forge buraya kaydedilir.",
         "dir.free": "Boş alan: {free} – gereken: yaklaşık {need} GB", "dir.desktop": "Masaüstü kısayolu", "dir.startmenu": "Başlat menüsü girdisi",
@@ -423,6 +434,7 @@ MORE: dict[str, dict[str, str]] = {
     "el": {
         "title": "FM27 Face Generator – Εγκατάσταση", "lang.head": "Επιλογή γλώσσας",
         "lang.hint": "Η γλώσσα ισχύει για την εγκατάσταση και μετά για τη γεννήτρια.",
+        "lang.ai": "Όλες οι γλώσσες εκτός από τα γερμανικά μεταφράστηκαν με ΤΝ.", "run.hide": "Απόκρυψη λεπτομερειών", "gen.start_uninstall": "Έναρξη απεγκατάστασης …", "gen.start_repair": "Έλεγχος ρύθμισης …",
         "btn.next": "Επόμενο", "btn.back": "Πίσω", "btn.cancel": "Άκυρο", "btn.finish": "Τέλος", "btn.browse": "Αναζήτηση…", "btn.retry": "Ξανά",
         "dir.head": "Φάκελος εγκατάστασης", "dir.hint": "Εδώ αποθηκεύονται η γεννήτρια και – αν θέλετε – το Forge με τα μοντέλα.",
         "dir.free": "Ελεύθερος χώρος: {free} – απαιτούνται περίπου {need} GB", "dir.desktop": "Συντόμευση στην επιφάνεια εργασίας", "dir.startmenu": "Καταχώριση στο μενού Έναρξη",
@@ -461,6 +473,7 @@ MORE: dict[str, dict[str, str]] = {
     "id": {
         "title": "FM27 Face Generator – Instalasi", "lang.head": "Pilih bahasa",
         "lang.hint": "Bahasa ini dipakai untuk instalasi lalu untuk generator.",
+        "lang.ai": "Semua bahasa selain Jerman diterjemahkan dengan AI.", "run.hide": "Sembunyikan detail", "gen.start_uninstall": "Memulai pencopotan …", "gen.start_repair": "Memeriksa penyiapan …",
         "btn.next": "Lanjut", "btn.back": "Kembali", "btn.cancel": "Batal", "btn.finish": "Selesai", "btn.browse": "Telusuri…", "btn.retry": "Coba lagi",
         "dir.head": "Folder instalasi", "dir.hint": "Generator dan – jika diinginkan – Forge beserta modelnya disimpan di sini.",
         "dir.free": "Ruang kosong: {free} – dibutuhkan: sekitar {need} GB", "dir.desktop": "Pintasan di desktop", "dir.startmenu": "Entri di menu Start",
@@ -499,6 +512,7 @@ MORE: dict[str, dict[str, str]] = {
     "ja": {
         "title": "FM27 Face Generator – インストール", "lang.head": "言語を選択",
         "lang.hint": "選んだ言語はインストールとその後のジェネレーターで使われます。",
+        "lang.ai": "ドイツ語以外の言語はすべてAIで翻訳されています。", "run.hide": "詳細を隠す", "gen.start_uninstall": "アンインストールを開始しています…", "gen.start_repair": "セットアップを確認しています…",
         "btn.next": "次へ", "btn.back": "戻る", "btn.cancel": "キャンセル", "btn.finish": "完了", "btn.browse": "参照…", "btn.retry": "再試行",
         "dir.head": "インストール先フォルダー", "dir.hint": "ジェネレーターと、必要に応じてForgeとモデルがここに保存されます。",
         "dir.free": "空き容量：{free} – 必要：約{need} GB", "dir.desktop": "デスクトップにショートカット", "dir.startmenu": "スタートメニューに登録",
@@ -537,6 +551,7 @@ MORE: dict[str, dict[str, str]] = {
     "ko": {
         "title": "FM27 Face Generator – 설치", "lang.head": "언어 선택",
         "lang.hint": "선택한 언어는 설치와 이후 생성기에 사용됩니다.",
+        "lang.ai": "독일어를 제외한 모든 언어는 AI로 번역되었습니다.", "run.hide": "자세히 숨기기", "gen.start_uninstall": "제거를 시작하는 중 …", "gen.start_repair": "설정을 확인하는 중 …",
         "btn.next": "다음", "btn.back": "뒤로", "btn.cancel": "취소", "btn.finish": "마침", "btn.browse": "찾아보기…", "btn.retry": "다시 시도",
         "dir.head": "설치 폴더", "dir.hint": "생성기와 – 원하는 경우 – Forge 및 모델이 여기에 저장됩니다.",
         "dir.free": "여유 공간: {free} – 필요: 약 {need} GB", "dir.desktop": "바탕 화면 바로 가기", "dir.startmenu": "시작 메뉴 항목",
@@ -575,6 +590,7 @@ MORE: dict[str, dict[str, str]] = {
     "zh": {
         "title": "FM27 Face Generator – 安装", "lang.head": "选择语言",
         "lang.hint": "所选语言用于安装过程，之后也用于生成器。",
+        "lang.ai": "除德语外，所有语言均由 AI 翻译。", "run.hide": "隐藏详情", "gen.start_uninstall": "正在启动卸载…", "gen.start_repair": "正在检查设置…",
         "btn.next": "下一步", "btn.back": "上一步", "btn.cancel": "取消", "btn.finish": "完成", "btn.browse": "浏览…", "btn.retry": "重试",
         "dir.head": "安装文件夹", "dir.hint": "生成器以及（如需要）Forge 和模型都保存在这里。",
         "dir.free": "可用空间：{free} – 需要：约 {need} GB", "dir.desktop": "桌面快捷方式", "dir.startmenu": "开始菜单项",

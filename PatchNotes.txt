@@ -19,6 +19,18 @@ Installer (FM27-Setup.exe)
 - Uninstaller: via Windows "Apps" or in the generator. Optionally also deletes Forge with its models (only if set up
   by the installer) and the settings. Created images in the FM folder and FaceDrop are always kept.
 
+Fixes after the first test (1.8.8 replaced)
+- Language choice: the window is tall enough to show all 20 languages (scroll bar only on small screens), with the
+  note "All languages except German were translated with AI".
+- Downloads one after another: Forge downloads first at full speed; while Forge is unpacked and updated, RealVisXL
+  downloads, then FaceID – never two downloads at the same time.
+- "Show details" becomes "Hide details"; special characters in the details are shown correctly.
+- Repair/uninstall use a small maintenance program (instead of the big installer) and no longer start twice; a
+  splash appears immediately; a second start brings the open window to the front instead of opening another; the
+  generator shows "Starting uninstall …".
+- Gallery: the duplicate "Open" under FaceDrop is gone (the FaceDrop view has "Open" next to Career).
+- Player list: tab order in "Change selected players" is now field → "set" → next field.
+
 Generator
 - The "AI" tab is now called "Setup": installation status at the top with "Check / repair setup", "Uninstall …" and
   "Credits". The tab scrolls. Online mode stays available.

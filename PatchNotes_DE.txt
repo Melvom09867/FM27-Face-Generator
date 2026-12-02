@@ -19,6 +19,18 @@ Installer (FM27-Setup.exe)
 - Deinstaller: über Windows "Apps" oder im Generator. Wahlweise auch Forge mit Modellen (nur wenn vom Installer
   eingerichtet) und die Einstellungen löschen. Erzeugte Bilder im FM-Ordner und FaceDrop bleiben immer erhalten.
 
+Nachbesserungen nach dem ersten Test (1.8.8 ersetzt)
+- Sprachauswahl: Fenster so hoch, dass alle 20 Sprachen zu sehen sind (Scrollleiste nur bei kleinem Bildschirm),
+  Hinweis "Alle Sprachen außer Deutsch wurden mit KI übersetzt".
+- Downloads nacheinander: Forge lädt zuerst allein mit voller Geschwindigkeit; während Forge entpackt und
+  aktualisiert wird, lädt RealVisXL, danach FaceID – nie zwei Downloads gleichzeitig.
+- "Details anzeigen" wird zu "Details ausblenden"; Umlaute in den Details werden richtig angezeigt.
+- Reparieren/Deinstallieren nutzt ein kleines Wartungsprogramm (statt des großen Installers) und startet sich nicht
+  mehr doppelt; beim Start erscheint sofort ein Startbild; ein zweiter Start holt das offene Fenster nach vorne
+  statt ein weiteres zu öffnen; der Generator zeigt "Deinstallation wird gestartet …".
+- Galerie: das doppelte "Öffnen" unter FaceDrop ist weg (in der FaceDrop-Ansicht gibt es "Öffnen" neben Karriere).
+- Spielerliste: Tab-Reihenfolge bei "Für markierte Spieler ändern" ist jetzt Feld → "setzen" → nächstes Feld.
+
 Generator
 - Der Tab "KI" heißt jetzt "Setup": oben der Installationsstatus mit "Einrichtung prüfen / reparieren",
   "Deinstallieren …" und "Credits". Der Tab lässt sich scrollen. Der Online-Modus bleibt erhalten.

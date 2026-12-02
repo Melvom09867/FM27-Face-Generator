@@ -45,7 +45,8 @@ class Plan:
 @dataclass
 class Step:
     key: str
-    chain: str          # A = Forge-Kette, B = Modell-Downloads (parallel zu A), S = nacheinander
+    chain: str          # P = Forge laden (allein, volle Leitung), danach parallel: A = Forge entpacken/einrichten,
+                        # B = Modell-Downloads (immer nur EIN Download gleichzeitig); S = nacheinander
     est: float          # geschätzte Sekunden (für die Gesamt-Restzeit)
     credit: str = ""
     status: str = "wait"  # wait | run | done | skip | fail
@@ -98,7 +99,7 @@ class Engine:
             steps.append(Step("generator", "S", 15))
         if p.mode == "local":
             if p.forge == "install":
-                steps += [Step("7zip", "A", 5, "7zip"), Step("forge_dl", "A", 240, "forge"),
+                steps += [Step("7zip", "P", 5, "7zip"), Step("forge_dl", "P", 240, "forge"),
                           Step("extract", "A", 240, "forge"), Step("update", "A", 120, "forge")]
             steps += [Step("api", "A", 2, "forge"),
                       Step("realvis", "B", 700, "realvis"), Step("faceid", "B", 200, "faceid"),
@@ -116,10 +117,11 @@ class Engine:
 
     # ---------------------------------------------------------------- Restzeit
     def remaining(self) -> float:
+        pre = sum(s.remaining() for s in self.steps if s.chain == "P")
         a = sum(s.remaining() for s in self.steps if s.chain == "A")
         b = sum(s.remaining() for s in self.steps if s.chain == "B")
         rest = sum(s.remaining() for s in self.steps if s.chain == "S")
-        return max(a, b) + rest
+        return pre + max(a, b) + rest
 
     def known_rate(self) -> bool:
         """Restzeit erst zeigen, wenn bei laufenden Downloads eine Geschwindigkeit bekannt ist."""
@@ -169,8 +171,11 @@ class Engine:
                     finally:
                         done.set()
 
-                a = [("7zip", self._s_7zip), ("forge_dl", self._s_forge_dl), ("extract", self._s_extract),
-                     ("update", self._s_update), ("api", self._s_api)]
+                # Forge zuerst allein laden (volle Geschwindigkeit). Während Forge entpackt/aktualisiert wird, lädt
+                # RealVis, danach FaceID – so läuft immer nur ein Download und die Leitung steht nie still.
+                self._run("7zip", self._s_7zip)
+                self._run("forge_dl", self._s_forge_dl)
+                a = [("extract", self._s_extract), ("update", self._s_update), ("api", self._s_api)]
                 b = [("realvis", self._s_realvis), ("faceid", self._s_faceid)]
                 ta = threading.Thread(target=chain, args=(a, self._a_done), daemon=True)
                 tb = threading.Thread(target=chain, args=(b, self._b_done), daemon=True)
@@ -216,8 +221,10 @@ class Engine:
     # ---------------------------------------------------------------- Schritte
     def _s_generator(self, s: Step) -> None:
         zp = core.payload_zip()
-        if zp is None:
-            raise FileNotFoundError(core.PAYLOAD)
+        if zp is None:  # kleines Wartungsprogramm (Reparieren) hat den Generator nicht dabei -> von GitHub laden
+            zp = self.downloads / core.PAYLOAD
+            self._dl(s, core.GENERATOR_ZIP_URL.format(version=__version__), zp, 80_000_000)
+            s.total_b = 0
         self.plan.install_dir.mkdir(parents=True, exist_ok=True)
         try:
             core.install_generator(zp, self.plan.install_dir, lambda p: setattr(s, "frac", p / 100))
@@ -458,12 +465,24 @@ class Wizard(tk.Tk):
         self.body.pack(fill="both", expand=True)
         self.protocol("WM_DELETE_WINDOW", self._close)
         threading.Thread(target=self._detect_gpu, daemon=True).start()
+        self.after(50, self._ready)
         if mode == "uninstall":
             self.page_uninstall()
         elif mode == "repair":
             self.page_repair()
         else:
             self.page_language()
+
+    def _ready(self) -> None:
+        """Fenster steht: Startbild (PyInstaller-Splash) schließen, Fenster-Handle für 2. Start merken."""
+        try:
+            import pyi_splash  # type: ignore  # nur in der fertigen .exe vorhanden
+            pyi_splash.close()
+        except Exception:  # noqa: BLE001
+            pass
+        remember_window(self)
+        self.lift()
+        self.focus_force()
 
     def _icon(self) -> None:
         for cand in (Path(getattr(sys, "_MEIPASS", ".")) / "icon.ico", Path("build/icon.ico")):
@@ -506,13 +525,24 @@ class Wizard(tk.Tk):
         ttk.Label(f, text=st("lang.head"), style="Head.TLabel").pack(anchor="w", pady=(12, 2))
         ttk.Label(f, text=st("lang.hint"), style="Hint.TLabel").pack(anchor="w", pady=(0, 6))
         codes = list(LANGUAGES)
-        lb = tk.Listbox(f, height=14, activestyle="dotbox", exportselection=False, bg=self.c["field"],
+        holder = ttk.Frame(f)
+        holder.pack(fill="both", expand=True)
+        lb = tk.Listbox(holder, height=len(codes), activestyle="dotbox", exportselection=False, bg=self.c["field"],
                         fg=self.c["fg"], selectbackground=self.c["accent"], selectforeground=self.c["accent_fg"],
                         highlightthickness=1, highlightbackground=self.c["border"], relief="flat",
                         font=("Segoe UI", 11) if core.IS_WINDOWS else None)
         for code in codes:
             lb.insert("end", LANGUAGES[code])
-        lb.pack(fill="both", expand=True)
+        sb = ttk.Scrollbar(holder, orient="vertical", command=lb.yview)
+        lb.configure(yscrollcommand=lambda a, b: (sb.set(a, b),
+                                                  sb.pack(side="right", fill="y") if (float(a), float(b)) != (0.0, 1.0)
+                                                  else sb.pack_forget()))
+        lb.pack(side="left", fill="both", expand=True)
+        note = ttk.Label(f, text=st("lang.ai"), style="Hint.TLabel")
+        note.pack(anchor="w", pady=(6, 0))
+        # Hinweis gleich in der angeklickten Sprache zeigen
+        lb.bind("<<ListboxSelect>>", lambda _e: lb.curselection() and note.configure(
+            text=st("lang.ai", lang=codes[lb.curselection()[0]])))
         idx = codes.index(self.lang) if self.lang in codes else 0
         lb.selection_set(idx)
         lb.see(idx)
@@ -528,6 +558,14 @@ class Wizard(tk.Tk):
         lb.bind("<Return>", pick)
         lb.focus_set()
         self._buttons(f, (st("btn.cancel"), self._close, ""), (st("btn.next"), pick, "Accent.TButton"))
+        self._fit_height()
+
+    def _fit_height(self) -> None:
+        """Fenster so hoch machen, dass alles zu sehen ist (alle 20 Sprachen) – höchstens Bildschirmhöhe."""
+        self.update_idletasks()
+        need = self.body.winfo_reqheight() + 10
+        h = max(560, min(need, self.winfo_screenheight() - 90))
+        self.geometry(f"{max(680, self.winfo_width())}x{h}")
 
     # ---------------------------------------------------------------- 2 Ordner
     def page_folder(self) -> None:
@@ -699,7 +737,9 @@ class Wizard(tk.Tk):
                 self.log_box.pack(fill="both", expand=True, pady=(6, 0))
             else:
                 self.log_box.pack_forget()
+            self.log_btn.configure(text=st("run.hide") if self.log_shown else st("run.log"))
         self.btnbar = self._buttons(f, (st("run.log"), toggle, ""), (st("btn.cancel"), self._close, ""))
+        self.log_btn = next(w for w in self.btnbar.winfo_children() if w.cget("text") == st("run.log"))
         self.engine.start()
         self._poll()
 
@@ -818,6 +858,7 @@ class Wizard(tk.Tk):
         def work(rm_forge: bool, rm_settings: bool) -> None:  # Tk-Variablen nur im Hauptthread lesen
             result["failed"] = core.uninstall(m, rm_forge, rm_settings,
                                               lambda _what, p: result.__setitem__("p", p))
+            self.delete_self_dir = Path(m.install_dir)
             result["done"] = True
 
         def poll() -> None:
@@ -845,10 +886,49 @@ class Wizard(tk.Tk):
 
 
 # ====================================================================================== Start
+_MUTEX = None
+_HWND_FILE = Path(os.environ.get("TEMP", "/tmp")) / "fm27_setup.hwnd"
+
+
+def single_instance() -> bool:
+    """Nur ein Setup-Fenster: beim 2. Start das vorhandene Fenster nach vorne holen und beenden."""
+    global _MUTEX
+    if not core.IS_WINDOWS:
+        return True
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    _MUTEX = k32.CreateMutexW(None, False, "FM27FaceGeneratorSetup")
+    if k32.GetLastError() != 183:  # ERROR_ALREADY_EXISTS
+        return True
+    try:
+        hwnd = int(_HWND_FILE.read_text().strip())
+        u32 = ctypes.windll.user32
+        u32.ShowWindow(hwnd, 9)          # SW_RESTORE
+        u32.SetForegroundWindow(hwnd)
+    except (OSError, ValueError):
+        pass
+    try:
+        import pyi_splash  # type: ignore
+        pyi_splash.close()
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
+def remember_window(win: tk.Tk) -> None:
+    if not core.IS_WINDOWS:
+        return
+    try:
+        _HWND_FILE.write_text(str(int(win.wm_frame(), 16)))
+    except (OSError, ValueError, tk.TclError):
+        pass
+
+
 def selftest() -> int:
     from . import faceid, forge  # noqa: F401 – werden erst beim Einrichten geladen: hier prüfen, dass sie im Paket sind
     ok = all(st("title", lang=c) for c in LANGUAGES)
-    if getattr(sys, "frozen", False) and core.payload_zip() is None:
+    lite = "lite" in Path(sys.executable).name.lower()  # Wartungsprogramm hat den Generator nicht dabei
+    if getattr(sys, "frozen", False) and not lite and core.payload_zip() is None:
         ok = False
     return 0 if ok else 1
 
@@ -856,13 +936,18 @@ def selftest() -> int:
 def main(argv: list[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--selftest" in argv:
+        try:
+            import pyi_splash  # type: ignore
+            pyi_splash.close()
+        except Exception:  # noqa: BLE001
+            pass
         sys.exit(selftest())
+    if not single_instance():
+        return  # läuft schon -> dessen Fenster wurde nach vorne geholt
     install_dir = next((Path(a.split("=", 1)[1]) for a in argv if a.startswith("--install-dir=")), None)
-    if "--uninstall" in argv:
-        if core.relaunch_from_temp(argv):
-            return
-        Wizard("uninstall", install_dir).mainloop()
-    elif "--repair" in argv:
-        Wizard("repair", install_dir).mainloop()
-    else:
-        Wizard("install").mainloop()
+    mode = "uninstall" if "--uninstall" in argv else "repair" if "--repair" in argv else "install"
+    w = Wizard(mode, install_dir)
+    w.mainloop()
+    target = getattr(w, "delete_self_dir", None)
+    if target is not None:
+        core.delete_self_later(Path(target))

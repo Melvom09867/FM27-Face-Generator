@@ -31,6 +31,9 @@ FORGE_SUB = "Forge"
 SETUP_EXE = "FM27-Setup.exe"            # Kopie des Installers: Reparieren + Deinstallieren
 MANIFEST = "installation.json"
 PAYLOAD = "FM27-FaceGenerator-win.zip"
+LITE_EXE = "FM27-Setup-lite.exe"         # kleines Wartungsprogramm (ohne Generator) -> wird als FM27-Setup.exe abgelegt
+GENERATOR_ZIP_URL = ("https://github.com/Melvom09867/FM27-Face-Generator/releases/download/v{version}/"
+                     "FM27-FaceGenerator-win.zip")
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FM27FaceGenerator"
 NEED_GB = 25                            # Forge + Modelle + Gesichtserkennung + Puffer
 NEED_GB_ONLINE = 1
@@ -341,6 +344,7 @@ def run_hidden(cmd: list[str], cwd: Path, log: Callable[[str], None] | None = No
                cancel: threading.Event | None = None) -> int:
     proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL, text=True, errors="replace",
+                            encoding="oem" if IS_WINDOWS else "utf-8",  # cmd-Ausgabe: OEM-Codepage (ü statt �)
                             creationflags=CREATE_NO_WINDOW if IS_WINDOWS else 0)
     t0 = time.monotonic()
     assert proc.stdout is not None
@@ -550,10 +554,12 @@ def unregister_uninstall() -> None:
 
 
 def copy_setup(install_dir: Path) -> Path | None:
-    """Den laufenden Installer als FM27-Setup.exe in den Installationsordner legen (Reparieren/Deinstallieren)."""
+    """Wartungsprogramm (Reparieren/Deinstallieren) als FM27-Setup.exe in den Installationsordner legen.
+    Bevorzugt das kleine Programm ohne Generator (startet viel schneller als der 88-MB-Installer)."""
     if not getattr(sys, "frozen", False):
         return None
-    src = Path(sys.executable).resolve()
+    lite = Path(getattr(sys, "_MEIPASS", "")) / "payload" / LITE_EXE
+    src = lite if lite.is_file() else Path(sys.executable).resolve()
     dst = install_dir / SETUP_EXE
     if dst.exists() and dst.resolve() == src:
         return dst
@@ -622,6 +628,19 @@ def uninstall(m: Manifest, remove_forge: bool, remove_settings: bool,
     except OSError:
         pass
     return failed
+
+
+def delete_self_later(install_dir: Path) -> None:
+    """Nach dem Deinstallieren: die laufende FM27-Setup.exe (und den dann leeren Ordner) kurz nach dem Beenden
+    löschen – eine .exe kann sich nicht selbst löschen, solange sie läuft."""
+    if not (IS_WINDOWS and getattr(sys, "frozen", False)):
+        return
+    exe = Path(sys.executable).resolve()
+    if exe.parent != Path(install_dir).resolve():
+        return
+    cmd = f'ping 127.0.0.1 -n 4 >nul & del /f /q "{exe}" & rmdir "{install_dir}"'
+    subprocess.Popen(["cmd", "/c", cmd], creationflags=CREATE_NO_WINDOW,
+                     close_fds=True, cwd=os.environ.get("TEMP", "C:\\"))
 
 
 def relaunch_from_temp(args: list[str]) -> bool:

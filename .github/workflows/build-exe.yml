@@ -65,15 +65,20 @@ jobs:
       # Installer: eine Datei, enthält das Generator-ZIP. Forge, RealVisXL, FaceID und 7-Zip lädt er beim
       # Einrichten direkt beim jeweiligen Ersteller (nichts von anderen wird mitgeliefert).
       - name: Installer bauen
-        run: python -m PyInstaller --noconfirm --onefile --windowed --name FM27-Setup --icon build/icon.ico --version-file build/version.txt --add-data "FM27-FaceGenerator-win.zip;payload" --add-data "build/icon.ico;." --exclude-module cv2 --exclude-module numpy --exclude-module PIL --exclude-module tkinterdnd2 setup_main.py
+        run: |
+          python tools/make_splash.py build/splash.png
+          python -m PyInstaller --noconfirm --onefile --windowed --name FM27-Setup-lite --icon build/icon.ico --version-file build/version.txt --splash build/splash.png --add-data "build/icon.ico;." --exclude-module cv2 --exclude-module numpy --exclude-module PIL --exclude-module tkinterdnd2 setup_main.py
+          python -m PyInstaller --noconfirm --onefile --windowed --name FM27-Setup --icon build/icon.ico --version-file build/version.txt --splash build/splash.png --add-data "FM27-FaceGenerator-win.zip;payload" --add-data "dist/FM27-Setup-lite.exe;payload" --add-data "build/icon.ico;." --exclude-module cv2 --exclude-module numpy --exclude-module PIL --exclude-module tkinterdnd2 setup_main.py
 
       - name: Selbsttest des Installers
         shell: pwsh
         run: |
           $p = Start-Process -FilePath dist\FM27-Setup.exe -ArgumentList "--selftest" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Selbsttest Installer fehlgeschlagen (Exit-Code $($p.ExitCode))" }
+          $p = Start-Process -FilePath dist\FM27-Setup-lite.exe -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Selbsttest Wartungsprogramm fehlgeschlagen (Exit-Code $($p.ExitCode))" }
           Copy-Item dist\FM27-Setup.exe FM27-Setup.exe
-          Write-Host "Installer OK"
+          Write-Host ("Installer OK – Wartungsprogramm {0:N1} MB" -f ((Get-Item dist\FM27-Setup-lite.exe).Length / 1MB))
 
       - uses: actions/upload-artifact@v4
         with:

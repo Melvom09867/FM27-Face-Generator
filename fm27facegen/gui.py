@@ -1429,23 +1429,40 @@ class App(tk.Tk):
         return inner
 
     def _run_setup(self, arg: str) -> None:
-        """Reparieren/Deinstallieren: Setup starten und den Generator schließen (Dateien müssen frei sein)."""
+        """Reparieren/Deinstallieren: Wartungsprogramm starten, kurz Bescheid geben, dann den Generator schließen
+        (seine Dateien müssen frei sein). Ein zweiter Klick startet nichts doppelt."""
         from . import setup_core
         from .setup_texts import st
         m = self.install_manifest
-        if m is None:
+        if m is None or getattr(self, "_setup_started", False):
             return
         exe = Path(m.install_dir) / setup_core.SETUP_EXE
         if self._busy():
             messagebox.showinfo(APP_NAME, t("msg.busy"))
             return
-        if arg == "--uninstall" or messagebox.askokcancel(APP_NAME, st("gen.close")):
-            try:
-                subprocess.Popen([str(exe), arg], cwd=str(exe.parent), close_fds=True)
-            except OSError as exc:
-                messagebox.showerror(APP_NAME, str(exc))
-                return
-            self._on_close()
+        if arg != "--uninstall" and not messagebox.askokcancel(APP_NAME, st("gen.close")):
+            return
+        try:
+            subprocess.Popen([str(exe), arg], cwd=str(exe.parent), close_fds=True)
+        except OSError as exc:
+            messagebox.showerror(APP_NAME, str(exc))
+            return
+        self._setup_started = True
+        note = tk.Toplevel(self)
+        note.overrideredirect(True)
+        note.attributes("-topmost", True)
+        frm = ttk.Frame(note, padding=18, relief="solid", borderwidth=1)
+        frm.pack(fill="both", expand=True)
+        ttk.Label(frm, text=st("gen.start_uninstall" if arg == "--uninstall" else "gen.start_repair"),
+                  style="Head.TLabel").pack()
+        bar = ttk.Progressbar(frm, mode="indeterminate", length=260)
+        bar.pack(pady=(10, 0))
+        bar.start(12)
+        note.update_idletasks()
+        x = self.winfo_rootx() + (self.winfo_width() - note.winfo_reqwidth()) // 2
+        y = self.winfo_rooty() + (self.winfo_height() - note.winfo_reqheight()) // 2
+        note.geometry(f"+{x}+{y}")
+        self.after(2500, self._on_close)
 
     def _show_credits(self) -> None:
         import webbrowser
@@ -1714,8 +1731,6 @@ class App(tk.Tk):
         self.fd_radio.grid(row=0, column=2, sticky="w", padx=(6, 0))
         ttk.Button(src, text=t("btn.open"), command=self._open_own_folder).grid(row=1, column=1, sticky="w",
                                                                                padx=(6, 0), pady=(2, 0))
-        self.fd_open_btn = ttk.Button(src, text=t("btn.open"), command=self._open_fd_folder)
-        self.fd_open_btn.grid(row=1, column=2, sticky="w", padx=(6, 0), pady=(2, 0))
         self.career_cb = ttk.Combobox(src, textvariable=self.v["fd_career"], width=24)
         self.career_cb.bind("<<ComboboxSelected>>", lambda e: self._load_folder())
         make_searchable(self.career_cb)
@@ -1853,8 +1868,11 @@ class App(tk.Tk):
         for col, (label, widget, which) in enumerate(widgets):
             ttk.Label(edit, text=label).grid(row=1 + col // 2, column=(col % 2) * 3, sticky="w", padx=(0, 4), pady=2)
             widget.grid(row=1 + col // 2, column=(col % 2) * 3 + 1, sticky="w", pady=2)
-            ttk.Button(edit, text=t("btn.set"), width=9, command=lambda w=which: self._set_list_value(w)).grid(
-                row=1 + col // 2, column=(col % 2) * 3 + 2, sticky="w", padx=(4, 14), pady=2)
+            set_btn = ttk.Button(edit, text=t("btn.set"), width=9, command=lambda w=which: self._set_list_value(w))
+            set_btn.grid(row=1 + col // 2, column=(col % 2) * 3 + 2, sticky="w", padx=(4, 14), pady=2)
+            # Tab-Reihenfolge = Stapel-Reihenfolge: Feld -> "setzen" -> nächstes Feld -> "setzen" …
+            widget.lift()
+            set_btn.lift()
         ttk.Button(edit, text=t("btn.select_all"), style="Outline.TButton", command=self._select_all_players).grid(
             row=2, column=3, columnspan=3, sticky="w", pady=2)
 
@@ -2633,17 +2651,12 @@ class App(tk.Tk):
             pass
         open_path(folder)
 
-    def _open_fd_folder(self) -> None:
-        if self.fd_dir is not None and Path(self.fd_dir).exists():
-            open_path(Path(self.fd_dir))
-
     def _update_fd_widgets(self) -> None:
         if hasattr(self, "fd_status") and self.fd_status.winfo_exists():
             self.fd_status.config(text=self._fd_status_text())
         if not hasattr(self, "fd_radio"):
             return
         self.fd_radio.configure(state="normal" if self.fd_dir else "disabled")
-        self.fd_open_btn.configure(state="normal" if self.fd_dir else "disabled")
         self.v["gal_source"].set(self.gal_src)
         fd = self.gal_src == "fd"
         if fd:
