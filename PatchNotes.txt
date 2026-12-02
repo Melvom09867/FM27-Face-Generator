@@ -28,6 +28,8 @@ Fixes after the first test (1.8.8 replaced)
 - Repair/uninstall use a small maintenance program (instead of the big installer) and no longer start twice; a
   splash appears immediately; a second start brings the open window to the front instead of opening another; the
   generator shows "Starting uninstall …".
+- The installer no longer stays in Task Manager after "Finish" (its .exe couldn't be deleted): the generator is
+  started detached and the installer exits completely.
 - Gallery: the duplicate "Open" under FaceDrop is gone (the FaceDrop view has "Open" next to Career).
 - Player list: tab order in "Change selected players" is now field → "set" → next field.
 

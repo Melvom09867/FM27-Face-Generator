@@ -827,7 +827,10 @@ class Wizard(tk.Tk):
         def finish() -> None:
             exe = self.plan.install_dir / core.GENERATOR_SUB / core.GENERATOR_EXE
             if start.get() and exe.is_file():
-                subprocess.Popen([str(exe)], cwd=str(exe.parent), close_fds=True)
+                try:
+                    core.launch_detached(exe)
+                except OSError as exc:
+                    messagebox.showerror(st("title"), str(exc), parent=self)
             self.destroy()
         self._buttons(f, (st("btn.finish"), finish, "Accent.TButton"))
 
@@ -951,3 +954,7 @@ def main(argv: list[str] | None = None) -> None:
     target = getattr(w, "delete_self_dir", None)
     if target is not None:
         core.delete_self_later(Path(target))
+    # Hart beenden: kein Hintergrund-Thread (Download, Forge-Test …) darf den Installer am Leben halten –
+    # sonst bleibt seine .exe gesperrt und lässt sich nicht löschen.
+    sys.stdout.flush() if sys.stdout else None
+    os._exit(0)

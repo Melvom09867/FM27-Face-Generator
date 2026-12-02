@@ -28,6 +28,8 @@ Nachbesserungen nach dem ersten Test (1.8.8 ersetzt)
 - Reparieren/Deinstallieren nutzt ein kleines Wartungsprogramm (statt des großen Installers) und startet sich nicht
   mehr doppelt; beim Start erscheint sofort ein Startbild; ein zweiter Start holt das offene Fenster nach vorne
   statt ein weiteres zu öffnen; der Generator zeigt "Deinstallation wird gestartet …".
+- Der Installer bleibt nach "Fertig" nicht mehr im Task-Manager hängen (seine .exe ließ sich sonst nicht löschen):
+  der Generator wird losgelöst gestartet, der Installer beendet sich vollständig.
 - Galerie: das doppelte "Öffnen" unter FaceDrop ist weg (in der FaceDrop-Ansicht gibt es "Öffnen" neben Karriere).
 - Spielerliste: Tab-Reihenfolge bei "Für markierte Spieler ändern" ist jetzt Feld → "setzen" → nächstes Feld.
 

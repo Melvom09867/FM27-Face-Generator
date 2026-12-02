@@ -1443,7 +1443,7 @@ class App(tk.Tk):
         if arg != "--uninstall" and not messagebox.askokcancel(APP_NAME, st("gen.close")):
             return
         try:
-            subprocess.Popen([str(exe), arg], cwd=str(exe.parent), close_fds=True)
+            setup_core.launch_detached(exe, [arg])
         except OSError as exc:
             messagebox.showerror(APP_NAME, str(exc))
             return

@@ -630,6 +630,25 @@ def uninstall(m: Manifest, remove_forge: bool, remove_settings: bool,
     return failed
 
 
+def launch_detached(exe: Path, args: list[str] | None = None) -> None:
+    """Programm völlig losgelöst starten (eigene Prozessgruppe, aus dem Job des Installers gelöst). Sonst bleibt der
+    Installer im Task-Manager hängen („Angehalten“) und seine .exe lässt sich nicht löschen, solange das gestartete
+    Programm läuft."""
+    cmd = [str(exe), *(args or [])]
+    if not IS_WINDOWS:
+        subprocess.Popen(cmd, cwd=str(exe.parent), close_fds=True, start_new_session=True)
+        return
+    base = 0x00000008 | 0x00000200          # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    for flags in (base | 0x01000000, base):  # + CREATE_BREAKAWAY_FROM_JOB (geht nicht in jedem Job)
+        try:
+            subprocess.Popen(cmd, cwd=str(exe.parent), close_fds=True, creationflags=flags,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except OSError:
+            continue
+    raise OSError(f"Start fehlgeschlagen: {exe}")
+
+
 def delete_self_later(install_dir: Path) -> None:
     """Nach dem Deinstallieren: die laufende FM27-Setup.exe (und den dann leeren Ordner) kurz nach dem Beenden
     löschen – eine .exe kann sich nicht selbst löschen, solange sie läuft."""
@@ -639,8 +658,13 @@ def delete_self_later(install_dir: Path) -> None:
     if exe.parent != Path(install_dir).resolve():
         return
     cmd = f'ping 127.0.0.1 -n 4 >nul & del /f /q "{exe}" & rmdir "{install_dir}"'
-    subprocess.Popen(["cmd", "/c", cmd], creationflags=CREATE_NO_WINDOW,
-                     close_fds=True, cwd=os.environ.get("TEMP", "C:\\"))
+    for flags in (CREATE_NO_WINDOW | 0x00000200 | 0x01000000, CREATE_NO_WINDOW | 0x00000200):
+        try:
+            subprocess.Popen(["cmd", "/c", cmd], creationflags=flags, close_fds=True,
+                             cwd=os.environ.get("TEMP", "C:\\"))
+            return
+        except OSError:
+            continue
 
 
 def relaunch_from_temp(args: list[str]) -> bool:
