@@ -121,7 +121,8 @@ PARENT_MODES = {
 NEGATIVE_PROMPT = (
     "cartoon, anime, illustration, painting, drawing, 3d render, cgi, doll, plastic skin, "
     "airbrushed, beauty filter, makeup, deformed, distorted face, asymmetrical eyes, extra limbs, "
-    "hands, blurry, out of focus, low quality, jpeg artifacts, text, watermark, logo, signature, "
+    "hands, blurry, out of focus, low quality, jpeg artifacts, text, watermark, logo, brand logo, crest, badge, "
+    "emblem, sponsor, signature, "
     "frame, border, sunglasses, glasses, hat, cap, headphones, multiple people, cropped head, "
     "tilted head, profile view, busy background"
 )
@@ -491,7 +492,8 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         expression,
         "facing the camera, centered, entire head and hair visible with empty space above the head, "
         "neck and shirt collar visible",
-        f"wearing {clothing}",
+        # Mehr Schultern im Bild -> erfundene Logos/Wappen der KI fallen auf: ausdrücklich ohne
+        f"wearing {clothing}, plain fabric without any logos, crests or lettering",
         background,
         "bright soft even lighting, sharp focus, natural skin texture, realistic photo",
     ]

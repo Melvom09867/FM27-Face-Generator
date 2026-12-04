@@ -33,6 +33,12 @@ Fixes after the first test (1.8.8 replaced)
 - If a download in the installer fails (e.g. antivirus/web protection: "Connection aborted … PermissionError"),
   a window offers "Download in browser" and "Open folder": put the file there, "Try again". More retries; if 7-Zip
   can't be downloaded, the unpacker built into Windows is used. Guide: Troubleshooting.
+- Image quality (cut-out): light hair strands, the shadow under the chin and parts of neck tattoos were cut away
+  as "background" (white spots/streaks). Now only areas that are grey AND smooth are removed; chin and jaw are
+  protected. New: a grey rim along the whole contour gets the person's colour, notches/holes in the shirt are closed.
+- New default crop with shoulders (zoom 2.1 instead of 1.6; the old default is switched, own values stay). Shirts
+  without invented logos, crests and lettering.
+- The splash only shows "FM27 Face Generator" (no longer "Setup …" – fits uninstalling too).
 - Gallery: the duplicate "Open" under FaceDrop is gone (the FaceDrop view has "Open" next to Career).
 - Player list: tab order in "Change selected players" is now field → "set" → next field.
 

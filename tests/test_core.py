@@ -149,7 +149,7 @@ def test_settings_migration_to_cutout_style(tmp_path):
     f.write_text(json.dumps({"face": {"background": "Hellgrau (Studio)", "country": "Ghana"},
                              "process": {"zoom": 2.1, "face_y": 0.45}, "count": 9}), encoding="utf-8")
     s = settings.load(f)
-    assert (s.process.zoom, s.process.face_y, s.face.background) == (1.6, 0.56, TRANSPARENT_BG)
+    assert (s.process.zoom, s.process.face_y, s.face.background) == (2.1, 0.5, TRANSPARENT_BG)  # v1.8.8: mit Schultern
     assert s.face.country == "Ghana" and s.count == 9
     settings.save(s, f)
     s.process.zoom = 2.5

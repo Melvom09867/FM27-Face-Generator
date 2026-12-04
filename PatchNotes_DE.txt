@@ -33,6 +33,13 @@ Nachbesserungen nach dem ersten Test (1.8.8 ersetzt)
 - Scheitert ein Download im Installer (z. B. Virenscanner/Web-Schutz: "Connection aborted … PermissionError"),
   erscheint ein Fenster mit "Im Browser herunterladen" und "Ordner öffnen": Datei hineinlegen, "Erneut versuchen".
   Mehr Wiederholungen; ist 7-Zip nicht ladbar, entpackt der Windows-eigene Entpacker. Anleitung: Problemlösung.
+- Bildqualität (Freistellen): helle Haarsträhnen, der Schatten unter dem Kinn und Teile von Hals-Tattoos wurden als
+  "Hintergrund" mit weggeschnitten (weiße Flecken/Streifen). Entfernt wird jetzt nur noch, was grau UND glatt ist;
+  Kinn und Kiefer sind geschützt. Neu: grauer Rand rund um die ganze Kontur bekommt die Farbe der Person,
+  Kerben/Löcher im Trikot werden geschlossen.
+- Neuer Standard-Zuschnitt mit Schultern (Zoom 2,1 statt 1,6; alte Standard-Einstellung wird umgestellt, eigene
+  Werte bleiben). Trikots ohne erfundene Logos, Wappen und Schrift.
+- Startbild zeigt nur noch "FM27 Face Generator" (nicht mehr "Setup …" – auch beim Deinstallieren passend).
 - Galerie: das doppelte "Öffnen" unter FaceDrop ist weg (in der FaceDrop-Ansicht gibt es "Öffnen" neben Karriere).
 - Spielerliste: Tab-Reihenfolge bei "Für markierte Spieler ändern" ist jetzt Feld → "setzen" → nächstes Feld.
 

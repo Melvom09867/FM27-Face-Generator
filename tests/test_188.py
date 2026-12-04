@@ -348,3 +348,34 @@ def test_windows_tar_replaces_7zip_when_blocked(tmp_path, monkeypatch):
     e._main()
     assert e.finished, e.error
     assert used == [core.FORGE_ARCHIVE] and e.step("7zip").status == "skip"
+
+
+def test_v7_switches_old_default_crop_to_shoulders(tmp_path):
+    from fm27facegen import settings as sm
+    p = tmp_path / "e.json"
+    p.write_text(json.dumps({"version": 6, "process": {"zoom": 1.6, "face_y": 0.56}}), encoding="utf-8")
+    s = sm.load(p)
+    assert (s.process.zoom, s.process.face_y) == (2.1, 0.5)
+    p.write_text(json.dumps({"version": 6, "process": {"zoom": 1.8, "face_y": 0.56}}), encoding="utf-8")
+    assert sm.load(p).process.zoom == 1.8                    # eigene Einstellung bleibt
+
+
+def test_strands_and_chin_shadow_survive_cleanup():
+    """Helle, strukturierte Strähnen in Hintergrundfarbe bleiben; glatte Hintergrundreste verschwinden."""
+    import numpy as np
+    from PIL import Image
+    from fm27facegen import imaging
+    rng = np.random.default_rng(1)
+    h = w = 400
+    rgb = np.full((h, w, 3), 128, np.uint8)                     # grauer Studiohintergrund
+    face = (130, 120, 140, 160)
+    rgb[100:300, 120:280] = (200, 150, 120)                      # Kopf/Haut
+    strands = rng.integers(100, 160, (40, 160))                  # helle, strukturierte Strähnen ~ Hintergrundgrau
+    rgb[60:100, 120:280] = np.stack([strands] * 3, axis=2)
+    rgb[30:55, 300:340] = 129                                    # glatter Hintergrundfleck neben dem Kopf
+    alpha = np.zeros((h, w), np.float32)
+    alpha[60:300, 120:280] = 1.0
+    alpha[30:55, 300:340] = 1.0                                  # Modell hält den Fleck für "Person"
+    out = imaging._clean_alpha(Image.fromarray(rgb), alpha, face)
+    assert out[70:95, 140:260].mean() > 0.9                      # Strähnen bleiben
+    assert out[35:50, 305:335].mean() < 0.1                      # Hintergrundfleck weg

@@ -149,4 +149,4 @@ def test_settings_v6_switches_list_to_uid(tmp_path):
     path = tmp_path / "einstellungen.json"
     path.write_text(json.dumps({"version": 5, "list_name_mode": "Name"}), encoding="utf-8")
     s = settings_mod.load(path)
-    assert s.list_name_mode == "UID" and s.version == 6
+    assert s.list_name_mode == "UID" and s.version >= 6

@@ -19,8 +19,8 @@ OUTPUT_SIZE = 250
 @dataclass
 class ProcessOptions:
     size: int = OUTPUT_SIZE
-    zoom: float = 1.6           # Bildbreite = Gesichtsbreite * zoom (1.5 = FM-Cut-out-Stil, größer = mehr Schultern)
-    face_y: float = 0.56        # vertikale Position der Gesichtsmitte (0 = oben, 1 = unten); 0.59 = Haare reichen bis oben
+    zoom: float = 2.1           # Bildbreite = Gesichtsbreite * zoom (1.6 = eng/FM-Cut-out, 2.1 = mit Schultern)
+    face_y: float = 0.5         # vertikale Position der Gesichtsmitte (0 = oben, 1 = unten)
     transparent: bool = False
     crop_bottom: float = 0.0    # Anteil unten abschneiden (z. B. Wasserzeichen)
     sharpen: bool = True
@@ -69,20 +69,64 @@ def remove_background(img: Image.Image, face: tuple[int, int, int, int] | None) 
     from .segment import person_mask
     mask = person_mask(img)
     if mask is not None:
+        rgb = np.asarray(img.convert("RGB"))
         alpha = _clean_alpha(img, np.asarray(mask).astype(np.float32) / 255.0, face)
-        out = Image.fromarray(defringe(np.asarray(img.convert("RGB")), alpha), "RGB").convert("RGBA")
+        alpha = _close_shirt(alpha, face)
+        out = Image.fromarray(defringe(rgb, alpha, _grey_rim(rgb, alpha, face)), "RGB").convert("RGBA")
         out.putalpha(Image.fromarray((alpha * 255).astype(np.uint8)))
         return out
     return _remove_background_simple(img, face)
 
 
-def defringe(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+def _close_shirt(alpha: np.ndarray, face) -> np.ndarray:
+    """Kerben/Löcher im Trikot schließen: unterhalb der Schultern gehören durchsichtige Stellen, die nicht mit dem
+    seitlichen Hintergrund (linker/rechter Bildrand) verbunden sind, zur Person (z. B. V-Kerbe vom unteren Rand)."""
+    if face is None or cv2 is None:
+        return alpha
+    fx, fy, fw, fh = face
+    h, w = alpha.shape
+    top = fy + int(fh * 1.5)
+    if top >= h - 4:
+        return alpha
+    holes = (alpha[top:] < 0.5).astype(np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(holes, connectivity=4)
+    fill = np.zeros_like(holes, bool)
+    for i in range(1, n):
+        x, _y, cw, _ch, _a = stats[i]
+        if x > 0 and x + cw < w:  # berührt weder linken noch rechten Rand -> Kerbe/Loch im Trikot
+            fill |= labels == i
+    if fill.any():
+        alpha = alpha.copy()
+        part = alpha[top:]
+        part[fill] = 1.0
+        alpha[top:] = cv2.GaussianBlur(part, (3, 3), 0) if fill.sum() > 50 else part
+    return alpha
+
+
+def _grey_rim(rgb: np.ndarray, alpha: np.ndarray, face) -> np.ndarray | None:
+    """Äußerster Rand der Person, der noch Hintergrundfarbe trägt (grauer Schimmer an Haaren, Ohren, Hals,
+    Schultern). Diese Pixel bekommen beim Entsäumen die Farbe der Person daneben – die Deckkraft bleibt, es
+    entstehen also keine Lücken."""
+    if cv2 is None:
+        return None
+    size = face[3] if face is not None else rgb.shape[0] // 2
+    inside = (alpha > 0.5).astype(np.uint8)
+    depth = cv2.distanceTransform(inside, cv2.DIST_L2, 3)
+    band = (alpha > 0.0) & (depth <= max(2.0, size * 0.006))
+    dist = _bg_distance(rgb, alpha < 0.03)
+    return band & (dist < 16.0)
+
+
+def defringe(rgb: np.ndarray, alpha: np.ndarray, force: np.ndarray | None = None) -> np.ndarray:
     """Entfernt den grauen Saum: halbtransparente Randpixel (Haarspitzen, Schultern) tragen noch die Farbe des
     alten Hintergrunds. Sie bekommen die Farbe der benachbarten Person (Haar/Haut). Auch unsichtbare Pixel werden
     so eingefärbt, damit beim Verkleinern kein Grau von außen in die Kante läuft."""
     if cv2 is None:
         return rgb
-    solid = (alpha > 0.92).astype(np.float32)
+    keep = alpha > 0.92
+    if force is not None:
+        keep &= ~force  # grauer Rand: wie halbtransparent behandeln -> Personenfarbe von innen
+    solid = keep.astype(np.float32)
     if solid.sum() < 100:
         return rgb
     src = rgb.astype(np.float32)
@@ -95,7 +139,7 @@ def defringe(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
         fill[new] = c[new] / w[new, None]
         have[new] = 1
     fill[have == 0] = src[have == 0]
-    out = np.where((alpha > 0.92)[..., None], src, fill)
+    out = np.where(keep[..., None], src, fill)
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
@@ -119,12 +163,34 @@ def _bg_distance(rgb: np.ndarray, bg_sure: np.ndarray | None = None) -> np.ndarr
     return np.min(np.stack([np.linalg.norm(lab - c, axis=2) for c in centers]), axis=0)
 
 
+def _smoothness(rgb: np.ndarray, face) -> np.ndarray:
+    """1 = glatt wie Studio-Hintergrund, 0 = Struktur (Haarsträhnen, Hautporen, Stoff). Hintergrundreste sind
+    glatt; helle Strähnen oder der Schatten unter dem Kinn haben zwar eine ähnliche Farbe, aber Struktur."""
+    lum = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32)
+    size = face[3] if face is not None else rgb.shape[0] // 2
+    k = max(5, int(size * 0.025)) | 1
+    mean = cv2.blur(lum, (k, k))
+    std = np.sqrt(np.maximum(cv2.blur(lum * lum, (k, k)) - mean * mean, 0.0))
+    return np.clip((6.0 - std) / 3.0, 0.0, 1.0)
+
+
+def _chin_zone(shape, face) -> np.ndarray:
+    """Kinn, Kiefer und Halsansatz: hier nie Hintergrund-Regeln anwenden (Schatten unter dem Kinn ist gräulich)."""
+    fx, fy, fw, fh = face
+    h, w = shape
+    zone = np.zeros((h, w), bool)
+    zone[max(0, fy + int(fh * 0.65)): min(h, fy + int(fh * 1.25)),
+         max(0, fx + int(fw * 0.1)): min(w, fx + int(fw * 0.9))] = True
+    return zone
+
+
 def _clean_alpha(img: Image.Image, alpha: np.ndarray, face) -> np.ndarray:
     """Entfernt Hintergrundreste (z. B. zwischen Haaren oder am oberen Rand), die das Modell stehen lässt."""
     if cv2 is None:
         return alpha
     rgb = np.asarray(img.convert("RGB"))
     dist = _bg_distance(rgb)
+    smooth = _smoothness(rgb, face)
     keep = np.clip((dist - 7.0) / 9.0, 0.0, 1.0)  # hintergrundfarbig -> 0, deutlich anders -> 1
     if face is not None:  # im Gesicht nie etwas wegnehmen
         fx, fy, fw, fh = face
@@ -141,15 +207,19 @@ def _clean_alpha(img: Image.Image, alpha: np.ndarray, face) -> np.ndarray:
         region[: min(h, fy + int(fh * 1.02)), :] = True
         mx, my = int(fw * 0.04), int(fh * 0.04)
         region[max(fy + my, 0): fy + fh - my, max(fx + mx, 0): fx + fw - mx] = False
+        region &= ~_chin_zone((h, w), face)
         strict = np.clip((dist - 10.0) / 8.0, 0.0, 1.0)
+        # nur glatte Flächen (echte Hintergrundreste) – helle Haarsträhnen haben Struktur und bleiben
+        strict = np.maximum(strict, 1.0 - smooth)
         alpha = np.where(region, alpha * strict, alpha)
         # Hals/Kragen bis 0,7 Gesichtshöhe unter dem Kinn: nur Pixel fast exakt in Hintergrundfarbe
         # (ein weißes Trikot liegt deutlich weiter weg und bleibt)
         neck = np.zeros((h, w), bool)
         neck[min(h, fy + int(fh * 1.02)): min(h, fy + int(fh * 1.7)), :] = True
-        very = np.clip((dist - 5.0) / 5.0, 0.0, 1.0)
+        neck &= ~_chin_zone((h, w), face)
+        very = np.maximum(np.clip((dist - 5.0) / 5.0, 0.0, 1.0), 1.0 - smooth)
         alpha = np.where(neck, alpha * very, alpha)
-        alpha = _unmix_edges(rgb, alpha, face)
+        alpha = _unmix_edges(rgb, alpha, face, smooth)
     # kleine abgetrennte Inseln entfernen, Kanten leicht glätten
     binary = (alpha > 0.5).astype(np.uint8)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(binary)
@@ -179,7 +249,7 @@ def _fill_from(src: np.ndarray, mask: np.ndarray) -> np.ndarray:
     return out
 
 
-def _unmix_edges(rgb: np.ndarray, alpha: np.ndarray, face) -> np.ndarray:
+def _unmix_edges(rgb: np.ndarray, alpha: np.ndarray, face, smooth: np.ndarray | None = None) -> np.ndarray:
     """Grauer Schimmer an Ohren/Wangen: Randpixel sind eine Mischung aus Person und Hintergrund. Im schmalen
     Streifen an der Kontur (oberhalb des Kinns) wird geschätzt, wie viel davon wirklich Person ist
     (Farbe zwischen Hintergrund B und Person F), und die Deckkraft darauf begrenzt."""
@@ -200,9 +270,11 @@ def _unmix_edges(rgb: np.ndarray, alpha: np.ndarray, face) -> np.ndarray:
     depth = cv2.distanceTransform(inside, cv2.DIST_L2, 3)
     band = (alpha > 0.0) & (depth <= max(3.0, fh * 0.08))
     region = np.zeros((h, w), bool)
-    region[: min(h, fy + int(fh * 1.3)), :] = True
+    # nur Höhe Schläfe bis Kinn (Ohren, Wangen) – am Oberkopf wären helle Strähnen sonst "Mischfarbe"
+    region[max(0, fy + int(fh * 0.12)): min(h, fy + int(fh * 1.3)), :] = True
     ix, iy = int(fw * 0.14), int(fh * 0.12)
     region[max(fy + iy, 0): fy + fh - iy, max(fx + ix, 0): fx + fw - ix] = False  # Gesicht selbst nie
+    region &= ~_chin_zone((h, w), face)
     d = F - B
     dd = (d ** 2).sum(axis=2)
     valid = dd > 12.0 ** 2  # Person und Hintergrund müssen sich farblich unterscheiden
@@ -213,7 +285,10 @@ def _unmix_edges(rgb: np.ndarray, alpha: np.ndarray, face) -> np.ndarray:
     # Eingeschlossene Hintergrund-Lücken (z. B. zwischen Haaransatz und Ohr): farblos und fast wie der
     # Hintergrund daneben -> weg. Haare (dunkel) und Haut (farbig) liegen weit davon entfernt.
     chroma = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
-    near_bg = ((np.sqrt(((lab - B) ** 2).sum(axis=2)) < 14) & (chroma < 10) & region).astype(np.uint8)
+    near_bg = (np.sqrt(((lab - B) ** 2).sum(axis=2)) < 14) & (chroma < 10) & region
+    if smooth is not None:
+        near_bg &= smooth > 0.5  # Hintergrundlücken sind glatt, Haare nicht
+    near_bg = near_bg.astype(np.uint8)
     # nur größere Flächen – kleine helle Punkte wie silberne Ohrstecker bleiben
     n, labels, stats, _ = cv2.connectedComponentsWithStats(near_bg)
     min_area = (fh * 0.05) ** 2

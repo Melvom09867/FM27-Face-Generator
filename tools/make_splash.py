@@ -21,10 +21,9 @@ def main(out: str) -> None:
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, w, 6], fill=(30, 136, 72))
     d.rectangle([0, 0, w - 1, h - 1], outline=(200, 210, 205))
-    d.text((24, 34), "FM27 Face Generator", font=font(26, True), fill=(30, 136, 72))
-    d.text((24, 84), "Setup …", font=font(16), fill=(90, 100, 95))
+    d.text((24, 52), "FM27 Face Generator", font=font(26, True), fill=(30, 136, 72))
     for i in range(3):
-        d.ellipse([w - 70 + i * 16, 92, w - 62 + i * 16, 100], fill=(30, 136, 72))
+        d.ellipse([24 + i * 16, 104, 32 + i * 16, 112], fill=(30, 136, 72))
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     img.save(out)
 

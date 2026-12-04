@@ -158,7 +158,7 @@ class AppSettings:
     language: str = "de"
     ask_language: bool = True  # Sprachauswahl beim Start zeigen
     moved_from: str = ""       # nur für diese Sitzung: Speicherort wurde beim Start verschoben (Hinweis)
-    version: int = 6  # Version der Einstellungen (für automatische Umstellung nach Updates)
+    version: int = 7  # Version der Einstellungen (für automatische Umstellung nach Updates)
 
 
 def _fill(cls, data: dict):
@@ -215,10 +215,14 @@ def load(path: Path | None = None) -> AppSettings:
         if new is not None and move_output_folder(Path(s.output_dir), new):
             s.moved_from = s.output_dir
             s.output_dir = str(new)
+    if int(raw.get("version", 1) or 1) < 7:
+        # v1.8.8: Standard-Zuschnitt mit Schultern (nur wenn noch der alte Standard eingestellt war)
+        if abs(s.process.zoom - 1.6) < 1e-6 and abs(s.process.face_y - 0.56) < 1e-6:
+            s.process.zoom, s.process.face_y = 2.1, 0.5
     if int(raw.get("version", 1) or 1) < 6:
         # v1.8.7.9: Spielerliste speichert als ID.png (FM ordnet per ID zu), der Name steht im Bild
         s.list_name_mode = "UID"
-    s.version = 6
+    s.version = 7
     return s
 
 
