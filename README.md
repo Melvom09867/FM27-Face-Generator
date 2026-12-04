@@ -479,7 +479,7 @@ later just pick it from the list.
 - The default is **"Transparent (FM cut-out)"** – cropping and cut-out are modelled on real FM facepack images
   (the head fills the image, hair reaches the top edge, neck and collar at the bottom).
 - Adjust **Zoom** and **Face height** (Output tab) to match your other facepack images if needed
-  (default: zoom 1.6 / face height 0.56).
+  (default: zoom 2.1 / face height 0.5 – with shoulders; tight like before: 1.6 / 0.56).
 - A **training top** in club colours (Look tab → Shirt colour) looks like a club media day photo.
 - Keep **skin details** enabled – slight blemishes/freckles look less "AI-smooth".
 - Add your own English keywords in the **Extra** field, e.g. `green eyes, small scar on chin`.

@@ -489,7 +489,7 @@ Mit **„Vereins-Vorlage → Speichern…“** merkt sich der Generator die Komb
 - Standard ist **„Transparent (FM-Cut-out)“** – Zuschnitt und Freistellung sind an echten FM-Facepack-Bildern
   ausgerichtet (Kopf füllt das Bild, Haare reichen bis zum oberen Rand, unten Hals und Kragen).
 - **Zoom** und **Gesichtshöhe** (Tab Ausgabe) bei Bedarf an deine übrigen Facepack-Bilder anpassen
-  (Standard: Zoom 1,6 / Gesichtshöhe 0,56).
+  (Standard: Zoom 2,1 / Gesichtshöhe 0,5 – mit Schultern; eng wie früher: 1,6 / 0,56).
 - **Trainingsshirt** in Vereinsfarben (Tab Aussehen → Shirt-Farbe) wirkt wie beim Vereins-Fototermin.
 - **Hautdetails** aktiviert lassen – leichte Unreinheiten/Sommersprossen wirken weniger „KI-glatt“.
 - Im Feld **Zusatz** eigene englische Stichworte ergänzen, z. B. `green eyes, small scar on chin`.
