@@ -140,6 +140,10 @@ Your created images in the FM folder and FaceDrop are **always** kept.
 
 1. **Player** tab: choose the **country of birth** (typing filters the list) and set the age (default 15–17).
 2. Optionally set details on the right under **Look**: hair colour, dye, hairstyle, beard, skin and eye colour, a shirt in your club colours …
+   Your own settings take priority over chance (e.g. a chosen skin tone replaces the one from the origin). A chosen
+   beard only appears from a suitable age (stubble from 16, full beard from 18, long full beard from 20, very long
+   full beard from 23) – younger players get the age-appropriate earlier stage. In a narrow window "Look" sits below
+   "Player" (scroll).
 3. Enter the **count** at the bottom and click **"Generate images"**.
 4. Don't like an image? Click it in the gallery → **"Re-roll"** (replaces the file).
 5. In the game, drag the matching PNG onto the player with FaceDrop – **straight from the gallery**

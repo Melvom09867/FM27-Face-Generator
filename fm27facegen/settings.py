@@ -160,7 +160,7 @@ class AppSettings:
     language: str = "de"
     ask_language: bool = True  # Sprachauswahl beim Start zeigen
     moved_from: str = ""       # nur für diese Sitzung: Speicherort wurde beim Start verschoben (Hinweis)
-    version: int = 8  # Version der Einstellungen (für automatische Umstellung nach Updates)
+    version: int = 9  # Version der Einstellungen (für automatische Umstellung nach Updates)
 
 
 def _fill(cls, data: dict):
@@ -218,6 +218,10 @@ def load(path: Path | None = None) -> AppSettings:
         if new is not None and move_output_folder(Path(s.output_dir), new):
             s.moved_from = s.output_dir
             s.output_dir = str(new)
+    if int(raw.get("version", 1) or 1) < 9:
+        # v1.8.8.2: Strähnchen haben jetzt eine Farbe – bisher waren sie immer blond
+        if s.face.hair_dye == "Strähnchen" and s.face.dye_color == "Rot":
+            s.face.dye_color = "Blond"
     if int(raw.get("version", 1) or 1) < 8:
         # v1.8.8.1: "Blondiert / gefärbt" ist jetzt eine eigene Färbung (Naturfarbe bleibt wählbar)
         if s.face.hair_color == "Blondiert / gefärbt":
@@ -229,7 +233,7 @@ def load(path: Path | None = None) -> AppSettings:
     if int(raw.get("version", 1) or 1) < 6:
         # v1.8.7.9: Spielerliste speichert als ID.png (FM ordnet per ID zu), der Name steht im Bild
         s.list_name_mode = "UID"
-    s.version = 8
+    s.version = 9
     return s
 
 

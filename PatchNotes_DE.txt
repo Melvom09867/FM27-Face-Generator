@@ -3,6 +3,26 @@ FM27 Face Generator – PatchNotes (Deutsch)
 (English: PatchNotes.txt)
 
 
+Version 1.8.8.2
+---------------
+Nachbesserungen nach dem Test von 1.8.8.1
+- Freistellen: Mit der neuen Freistell-KI liefen noch alte Aufräum-Regeln mit, die dunkle Haare und dunkle Shirts
+  ausschnitten (weiße Haare, Löcher – besonders bei Online-Bildern). Die Regeln gelten jetzt nur noch für das alte
+  Modell, die IS-Net-Maske bleibt unverändert.
+- Spieler/Aussehen: Die Anordnung passt sich laufend an die Fenstergröße an. Bleibt rechts zu wenig Platz für die
+  Vorschau, rutscht "Aussehen" unter "Spieler" (scrollbar); die Vorschau verschwindet nicht mehr.
+- Farbe bei Strähnchen: Die Farbe ist jetzt bei "Strähnchen" und "Bunt gefärbte Spitzen" wählbar (neu: Blond,
+  Standard für Strähnchen; Rot für bunte Spitzen). Ohne Färbung bleibt das Feld gesperrt – es wird nie automatisch
+  eine Färbung gesetzt. Gespeicherte Strähnchen werden zu "Blond" (wie bisher gemalt).
+- Eigene Einstellungen haben Vorrang: Gewählte Hautfarbe, Haare (Farbe, Färbung, Frisur), Bart und Augenfarbe stehen
+  jetzt ganz vorne im Prompt. Widersprechendes aus dem Zufall entfällt (z. B. die Herkunft bei gewählter Hautfarbe,
+  "youthful face" bei gewähltem Bart, Haar-/Bart-Hinweise der Persönlichkeit), das Gegenteil kommt ins
+  Negativ-Prompt (z. B. "short hair" bei langen Haaren). Bei "Automatisch" bleibt alles exakt wie bisher.
+- Bart nach Alter: Ein gewählter Bart erscheint erst ab einem passenden Alter – Dreitagebart, Schnurrbart und
+  Koteletten ab 16, Ziegen-/Kinnbart und Kurzer Vollbart ab 17, Vollbart ab 18, Langer Vollbart ab 20, Sehr langer
+  Vollbart ab 23. Jüngere bekommen die stärkste altersgerechte Vorstufe (beim Altern wächst der Bart mit).
+
+
 Version 1.8.8.1
 ---------------
 Oberfläche

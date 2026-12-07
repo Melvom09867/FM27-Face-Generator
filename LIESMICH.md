@@ -148,6 +148,10 @@ Englisch). Rechts-nach-links-Schriften (z. B. Arabisch) zeigt die Oberfläche vo
 
 1. Tab **Spieler**: **Geburtsland** wählen (Tippen filtert die Liste), Alter einstellen (Standard 15–17).
 2. Optional rechts daneben unter **Aussehen** Details festlegen: Haarfarbe, Färbung, Frisur, Bart, Haut- und Augenfarbe, Shirt in Vereinsfarben …
+   Eigene Einstellungen haben Vorrang vor dem Zufall (z. B. ersetzt eine gewählte Hautfarbe die der Herkunft). Ein
+   gewählter Bart erscheint erst ab einem passenden Alter (Dreitagebart ab 16, Vollbart ab 18, Langer Vollbart ab 20,
+   Sehr langer Vollbart ab 23) – jüngere bekommen die altersgerechte Vorstufe. Ist das Fenster schmal, steht
+   „Aussehen“ unter „Spieler“ (scrollen).
 3. Unten **Anzahl** eintragen und **„Bilder generieren“** klicken.
 4. Gefällt ein Bild nicht: in der Galerie anklicken → **„Neu würfeln“** (ersetzt die Datei).
 5. Im Spiel das passende PNG per FaceDrop auf den Spieler ziehen – **direkt aus der Galerie** (Vorschaubild

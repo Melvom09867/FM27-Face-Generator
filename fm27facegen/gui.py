@@ -1122,35 +1122,26 @@ class App(tk.Tk):
         self.backup_btn = ttk.Button(left, text=t("btn.clear_backup0"), style="Danger.TButton",
                                      command=self._clear_backup)
         self.backup_btn.pack(side="bottom", fill="x", pady=(8, 0))
-        # Spieler + Aussehen in EINEM Tab nebeneinander (wurde im eigenen Tab leicht übersehen). Auf kleinen
-        # Bildschirmen untereinander, dann scrollbar.
-        try:  # Bildschirmbreite in "logischen" Pixeln (Windows-Skalierung 125/150 % berücksichtigen)
-            scale = float(self.tk.call("tk", "scaling")) / (96 / 72)
-        except (tk.TclError, ValueError):
-            scale = 1.0
-        wide = self.winfo_screenwidth() / max(scale, 1.0) >= 1500
-        nb = self.left_nb = ttk.Notebook(left, width=840 if wide else 420)
+        # Spieler + Aussehen in EINEM Tab nebeneinander (wurde im eigenen Tab leicht übersehen). Ist das Fenster
+        # zu schmal (die Vorschau rechts braucht ihren Platz), rutscht "Aussehen" darunter und der Bereich scrollt.
+        # Wird bei jeder Größenänderung neu entschieden (_reflow_cols).
+        nb = self.left_nb = ttk.Notebook(left, width=420)
         nb.pack(fill="both", expand=True)
         holder = ttk.Frame(nb)
         nb.add(holder, text=t("tab.player"))
         both = self._scrollable(holder)
         col_player = ttk.Frame(both)
         col_look = ttk.Frame(both)
-        if wide:
-            col_player.grid(row=0, column=0, sticky="nsew")
-            ttk.Separator(both, orient="vertical").grid(row=0, column=1, sticky="ns", padx=4)
-            col_look.grid(row=0, column=2, sticky="nsew")
-            both.columnconfigure(0, weight=1, uniform="cols")
-            both.columnconfigure(2, weight=1, uniform="cols")
-        else:
-            col_player.grid(row=0, column=0, sticky="nsew")
-            ttk.Separator(both).grid(row=1, column=0, sticky="ew", pady=4)
-            col_look.grid(row=2, column=0, sticky="nsew")
-            both.columnconfigure(0, weight=1)
+        self._cols = (both, col_player, col_look, ttk.Separator(both, orient="vertical"), ttk.Separator(both))
+        self._cols_wide = None
         self._build_tab_player(col_player)
         self._build_tab_look(col_look)
         self._build_tab_output(nb)
         self._build_tab_ai(nb)
+        self.after_idle(self._reflow_cols)
+        if not getattr(self, "_reflow_bound", False):
+            self.bind("<Configure>", self._on_resize, add="+")
+            self._reflow_bound = True
 
         right = ttk.Notebook(root)
         right.grid(row=1, column=1, sticky="nsew", padx=(10, 0))
@@ -1270,12 +1261,73 @@ class App(tk.Tk):
             row=38, column=0, columnspan=2, sticky="w", padx=8, pady=4)
         self._row(t_, 39, t("lbl.extra"), ttk.Entry(t_, textvariable=v["extra_prompt"]), t("hint.extra"))
 
+    RIGHT_MIN = 660   # so viel Breite braucht die rechte Seite (Vorschau + Alterungs-Set) mindestens
+
+    def _on_resize(self, event) -> None:
+        if event.widget is self and not getattr(self, "_reflow_pending", False):
+            self._reflow_pending = True
+            self.after(60, self._reflow_cols)
+
+    def _reflow_cols(self) -> None:
+        """Nebeneinander, wenn rechts genug Platz für die Vorschau bleibt – sonst untereinander (scrollbar)."""
+        self._reflow_pending = False
+        cols = getattr(self, "_cols", None)
+        if not cols:
+            return
+        both, col_player, col_look, sep_v, sep_h = cols
+        try:
+            if not both.winfo_exists():
+                return
+            self.update_idletasks()
+            one = max(col_player.winfo_reqwidth(), col_look.winfo_reqwidth()) + 24
+            two = col_player.winfo_reqwidth() + col_look.winfo_reqwidth() + 34
+            avail = self.winfo_width() - 40
+        except tk.TclError:
+            return
+        if avail < 200:          # Fenster noch nicht gezeichnet
+            avail = self.winfo_screenwidth() - 40
+        spare = avail - two
+        need = self.RIGHT_MIN
+        if self._cols_wide is None:
+            wide = spare >= need
+        else:  # kleine Schwelle, damit es beim Ziehen nicht hin und her springt
+            wide = spare >= need + (20 if not self._cols_wide else -20)
+        if wide == self._cols_wide:
+            return
+        self._cols_wide = wide
+        for w in (col_player, col_look, sep_v, sep_h):
+            w.grid_forget()
+        for c in range(3):
+            both.columnconfigure(c, weight=0, uniform="")
+        if wide:
+            col_player.grid(row=0, column=0, sticky="nsew")
+            sep_v.grid(row=0, column=1, sticky="ns", padx=4)
+            col_look.grid(row=0, column=2, sticky="nsew")
+            both.columnconfigure(0, weight=1, uniform="cols")
+            both.columnconfigure(2, weight=1, uniform="cols")
+        else:
+            col_player.grid(row=0, column=0, sticky="nsew")
+            sep_h.grid(row=1, column=0, sticky="ew", pady=4)
+            col_look.grid(row=2, column=0, sticky="nsew")
+            both.columnconfigure(0, weight=1)
+        self.left_nb.configure(width=two if wide else one)
+
     def _style_label(self, k: str) -> str:
         return opt("hair_style", k)
 
+    DYE_DEFAULT_COLOR = {"Strähnchen": "Blond", "Bunt gefärbte Spitzen": "Rot"}
+
     def _update_dye(self) -> None:
-        colored = self._oget("hair_dye", NO_DYE) == "Bunt gefärbte Spitzen"
-        self.dye_color_cb.configure(state="normal" if colored else "disabled")
+        """Farbe nur bei Strähnchen und bunten Spitzen wählbar. Beim Wechsel zwischen den beiden springt eine
+        unveränderte Standardfarbe mit (Strähnchen: Blond, Spitzen: Rot) – die Färbung selbst wird nie
+        automatisch gesetzt."""
+        dye = self._oget("hair_dye", NO_DYE)
+        prev = getattr(self, "_last_dye", None)
+        if prev is not None and prev != dye and dye in self.DYE_DEFAULT_COLOR:
+            if self._oget("dye_color", "Rot") in self.DYE_DEFAULT_COLOR.values():  # nur unveränderte Standardfarbe
+                self._oset("dye_color", self.DYE_DEFAULT_COLOR[dye])
+        self._last_dye = dye
+        self.dye_color_cb.configure(state="normal" if dye in self.DYE_DEFAULT_COLOR else "disabled")
 
     # ---- Trikot: Muster und Vereins-Vorlagen
     def _update_pattern(self) -> None:
@@ -2024,6 +2076,7 @@ class App(tk.Tk):
         self._oset("hair_color", f.hair_color if f.hair_color in selectable(HAIR_COLORS) else AUTO)
         self._oset("hair_dye", f.hair_dye if f.hair_dye in HAIR_DYES else NO_DYE)
         self._oset("dye_color", f.dye_color if f.dye_color in DYE_COLORS else "Rot")
+        self._last_dye = None   # geladene Farbe nicht verändern
         self._oset("skin_tone", f.skin_tone if f.skin_tone in SKIN_TONES else AUTO)
         self._oset("eye_color", f.eye_color if f.eye_color in EYE_COLORS else AUTO)
         self._update_dye()

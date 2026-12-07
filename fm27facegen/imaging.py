@@ -66,11 +66,15 @@ def remove_background(img: Image.Image, face: tuple[int, int, int, int] | None) 
 
     Bevorzugt das KI-Freistellmodell (segment.py); ohne Modell einfache Farb-Methode als Notlösung.
     """
-    from .segment import person_mask
-    mask = person_mask(img)
+    from . import segment
+    mask = segment.person_mask(img)
     if mask is not None:
         rgb = np.asarray(img.convert("RGB"))
-        alpha = _clean_alpha(img, np.asarray(mask).astype(np.float32) / 255.0, face)
+        alpha = np.asarray(mask).astype(np.float32) / 255.0
+        if segment.mask_kind() != "isnet":
+            # Nur für die grobe u2net-Maske (320 px). Bei IS-Net schnitten diese Regeln dunkle Haare und
+            # dunkle Shirts heraus (1.8.8.1: weiße Haare/Löcher) – die IS-Net-Maske ist bereits sauber.
+            alpha = _clean_alpha(img, alpha, face)
         alpha = _close_shirt(alpha, face)
         rgb, alpha = _decontaminate(rgb, alpha, face)
         out = Image.fromarray(defringe(rgb, alpha, _grey_rim(rgb, alpha, face)), "RGB").convert("RGBA")

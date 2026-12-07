@@ -106,6 +106,12 @@ def _get_net():
         return _net
 
 
+def mask_kind() -> str | None:
+    """Welches Freistellmodell geladen ist: "isnet", "u2net" oder None."""
+    _get_net()
+    return _net_kind if _net is not None else None
+
+
 def person_mask(img: Image.Image) -> Image.Image | None:
     """Alpha-Maske (L, 0–255) der Person oder None, wenn das Modell nicht verfügbar ist."""
     net = _get_net()

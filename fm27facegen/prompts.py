@@ -33,10 +33,11 @@ HAIR_DYES = {
     "Blondierte Oberseite": "two-tone hair, bleached blonde top with dark natural sides",
     "Platinblond": "bleached platinum blonde hair",
     "Blondierte Spitzen": "bleached blonde frosted tips",
-    "Strähnchen": "blonde highlights streaks",
+    "Strähnchen": "{dye} highlights streaks",
     "Bunt gefärbte Spitzen": "{dye} dyed hair tips",
 }
 DYE_COLORS = {
+    "Blond": "blonde",          # Standard für Strähnchen
     "Rot": "bright red",
     "Pink": "pink",
     "Blau": "electric blue",
@@ -119,6 +120,33 @@ FACIAL_HAIR = {
 # Ausdrücklich gewählte (deutliche) Bärte werden betont – sonst lässt das Modell sie bei Jugendlichen weg
 _STRONG_BEARDS = {"Schnurrbart", "Ziegenbart", "Kinnbart", "Koteletten", "Kurzer Vollbart", "Vollbart",
                   "Langer Vollbart", "Sehr langer Vollbart"}
+
+# Ab welchem Alter ein GEWÄHLTER Bart gemalt wird – jüngere bekommen die stärkste erlaubte Vorstufe
+BEARD_MIN_AGE = {
+    "Dreitagebart": 16, "Schnurrbart": 16, "Koteletten": 16,
+    "Ziegenbart": 17, "Kinnbart": 17, "Kurzer Vollbart": 17,
+    "Vollbart": 18, "Langer Vollbart": 20, "Sehr langer Vollbart": 23,
+}
+_BEARD_FALLBACK = {
+    "Sehr langer Vollbart": "Langer Vollbart", "Langer Vollbart": "Vollbart", "Vollbart": "Kurzer Vollbart",
+    "Kurzer Vollbart": "Dreitagebart", "Ziegenbart": "Dreitagebart", "Kinnbart": "Dreitagebart",
+    "Dreitagebart": "Leichter Bartschatten", "Koteletten": "Leichter Bartschatten",
+    "Schnurrbart": "Schnurrbart-Flaum",
+}
+
+
+def beard_for_age(key: str, age: int) -> str:
+    """Gewählter Bart -> der Bart, der in diesem Alter gemalt wird (z. B. 'Sehr langer Vollbart' mit 16 ->
+    'Dreitagebart')."""
+    while key in BEARD_MIN_AGE and age < BEARD_MIN_AGE[key]:
+        key = _BEARD_FALLBACK[key]
+    return key
+
+
+_DARK_SKINS = {"Hellbraun", "Braun", "Dunkelbraun", "Sehr dunkel"}
+_LIGHT_SKINS = {"Sehr hell", "Hell"}
+_LONG_STYLE_WORDS = ("long", "shoulder", "past the", "ponytail", "man bun", "dreadlocks")
+_SHORT_STYLE_WORDS = ("buzz", "shaved", "bald", "crew cut", "crop", "skin fade")
 
 SKIN_TONES = {
     AUTO: None,
@@ -501,22 +529,52 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
             hair = f"{hair_color} hair, ({dye}:1.3), {hair_style}"
     else:
         hair = f"{hair_color} hair, {hair_style}"
+    hair_chosen = bool(dye) or opts.hair_color in HAIR_COLORS and HAIR_COLORS[opts.hair_color] is not None or \
+        bool(style_map.get(opts.hair_style))
     if opts.hair_style in style_map and style_map[opts.hair_style] and opts.hair_style not in ("Kurz & ordentlich",):
         # ausdrücklich gewählte Frisur betonen (seltene Frisuren setzt das Modell sonst ungenau um)
         hair = hair.replace(hair_style, f"({hair_style}:1.25)")
     if opts.hair_text.strip():
         hair = opts.hair_text.strip()
+        hair_chosen = False
+    # Eigene Einstellungen haben Vorrang: sie stehen vorne im Prompt, Widersprechendes fliegt raus und das
+    # Gegenteil kommt ins Negativ-Prompt (bei Lightning/CFG 1,5 wirkt Gewichtung allein zu schwach).
+    lead: list[str] = []
+    negs: list[str] = []
+    if hair_chosen:
+        lead.append(hair)
+        low = hair_style.lower()
+        if style_map.get(opts.hair_style) and any(w in low for w in _LONG_STYLE_WORDS):
+            negs.append("short hair, buzz cut")
+        elif style_map.get(opts.hair_style) and any(w in low for w in _SHORT_STYLE_WORDS):
+            negs.append("long hair")
+        if opts.hair_dye in (NO_DYE, "") and HAIR_COLORS.get(opts.hair_color):
+            if "blonde" in hair_color or "red" in hair_color:
+                negs.append("black hair, dark brown hair")
+            elif hair_color in ("black", "dark brown"):
+                negs.append("blonde hair")
 
     # --- Gesicht -----------------------------------------------------------------------
     parts_face: list[str] = list(_age_features(age, gender))
     if opts.look_text.strip():
         parts_face.insert(0, opts.look_text.strip())
     fh_roll = rng.random()
+    beard_chosen = False
     if gender == "male":
-        fixed = FACIAL_HAIR.get(opts.facial_hair)
+        beard_key = beard_for_age(opts.facial_hair, age) if opts.facial_hair in FACIAL_HAIR else opts.facial_hair
+        fixed = FACIAL_HAIR.get(beard_key)
         if fixed:
-            # gewählt = wird umgesetzt, auch bei Jugendlichen ("Automatisch" bleibt altersgerecht)
-            parts_face.append(f"({fixed}:1.35)" if opts.facial_hair in _STRONG_BEARDS else fixed)
+            # gewählt = wird umgesetzt, ab dem passenden Alter (jüngere: Vorstufe); "Automatisch" altersgerecht
+            beard_chosen = True
+            if beard_key in _STRONG_BEARDS or beard_key == "Dreitagebart":
+                lead.append(f"({fixed}:1.35)")
+                parts_face = [p for p in parts_face if p != "youthful face"]
+                negs.append("clean-shaven, beardless face")
+            elif beard_key == "Glattrasiert":
+                lead.append(fixed)
+                negs.append("beard, stubble, moustache")
+            else:
+                parts_face.append(fixed)
         else:
             pool = _facial_hair_pool(age)
             total = sum(pool.values())
@@ -560,6 +618,10 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         pers_cues = [c for c in pers_cues if "hair" not in c and "expression" not in c and "gaze" not in c]
     if pers_expr:
         expression = pers_expr
+    if hair_chosen:   # eigene Frisur/Farbe schlägt Haar-Hinweise der Persönlichkeit
+        pers_cues = [c for c in pers_cues if "hair" not in c]
+    if beard_chosen:
+        pers_cues = [c for c in pers_cues if not any(w in c for w in ("beard", "stubble", "moustache", "shaven"))]
     # Tattoo: aus der Persönlichkeit gezogen oder erzwungen -> sichtbare Stelle, betont und weit vorne,
     # sonst malt das Modell es kaum (Lightning, CFG 1,5). Keine neue Zufallszahl aus rng (Reproduzierbarkeit).
     # Achtung: gepflegte Persönlichkeiten (z. B. Musterprofi) haben "no tattoos, no jewellery" – das ist KEIN
@@ -594,19 +656,23 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
 
     skin = SKIN_TONES.get(opts.skin_tone)
     if skin:
-        # feste Hautfarbe ersetzt die aus der Herkunft (z. B. "light skin") und wird betont
-        eth_text = ", ".join(p for p in eth_text.split(", ") if "skin" not in p)
-        eth_text = ", ".join(x for x in (eth_text, f"({skin}:1.3)") if x)
+        # feste Hautfarbe gewinnt ganz: die Herkunft (Ethnie samt Hautangabe) fällt aus dem Prompt
+        eth_text = ""
+        lead.insert(0, f"({skin}:1.35)")
+        if opts.skin_tone in _DARK_SKINS:
+            negs.append("pale skin, fair skin, light skin, white skin")
+        elif opts.skin_tone in _LIGHT_SKINS:
+            negs.append("dark skin, brown skin, tanned skin")
     eyes = EYE_COLORS.get(opts.eye_color)
     if eyes:
-        parts_face.append(f"({eyes}:1.2)")
-    who = ", ".join(x for x in (_age_phrase(age, gender), eth_text, origin) if x)
+        lead.append(f"({eyes}:1.25)")
+    who = ", ".join(x for x in (_age_phrase(age, gender), *lead, eth_text, origin) if x)
     # Kurz halten: Bild-KIs gewichten den Anfang stärker, lange Prompts "verwässern" Details
     segments = [
         "football club media day headshot photo of a " + who,
         tattoo,
         *pers_cues,
-        hair,
+        "" if hair_chosen else hair,
         *parts_face,
         expression,
         "facing the camera, centered, entire head and hair visible with empty space above the head, "
@@ -632,7 +698,8 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         "persoenlichkeit": personality if personality in PERSONALITIES else "",
         "tattoo": re.sub(r"\(([^():]+):[0-9.]+\)", r"\1", tattoo) if tattoo else "",
     }
-    return FacePrompt(prompt=prompt, negative=NEGATIVE_PROMPT, seed=seed, meta=meta)
+    negative = ", ".join([NEGATIVE_PROMPT, *negs]) if negs else NEGATIVE_PROMPT
+    return FacePrompt(prompt=prompt, negative=negative, seed=seed, meta=meta)
 
 
 # ---------------------------------------------------------------------------

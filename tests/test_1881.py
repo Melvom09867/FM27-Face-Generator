@@ -29,10 +29,10 @@ def test_dye_and_colors_in_prompt():
 
 
 def test_fixed_beard_for_teen_and_skin_eyes():
-    t = _text(_prompt(facial_hair="Sehr langer Vollbart", age_min=15, age_max=16))
-    assert "beard" in t.lower()
+    t = _text(_prompt(facial_hair="Sehr langer Vollbart", age_min=25, age_max=26))
+    assert "very long thick bushy beard" in t.lower()
     t = _text(_prompt(skin_tone=list(prompts.SKIN_TONES)[3], eye_color=list(prompts.EYE_COLORS)[2]))
-    assert ":1.3)" in t and "eyes" in t.lower()
+    assert ":1.35)" in t and "eyes" in t.lower()
 
 
 def test_same_seed_same_prompt():

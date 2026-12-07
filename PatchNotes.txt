@@ -3,6 +3,26 @@ FM27 Face Generator – Patch notes (English)
 (Deutsch: PatchNotes_DE.txt)
 
 
+Version 1.8.8.2
+---------------
+Fixes after testing 1.8.8.1
+- Cut-out: with the new cut-out AI, old clean-up rules were still running and cut out dark hair and dark shirts
+  (white hair, holes – especially in online images). These rules now only apply to the old model; the IS-Net mask
+  is kept as it is.
+- Player/Look: the layout now adapts to the window size continuously. If there is too little room for the preview
+  on the right, "Look" moves below "Player" (scrollable); the preview no longer disappears.
+- Highlight colour: the colour can now be chosen for "Highlights" and "Coloured tips" (new: Blonde, the default for
+  highlights; Red for coloured tips). Without a dye the field stays locked – a dye is never set automatically.
+  Saved highlights become "Blonde" (as drawn before).
+- Your own settings take priority: a chosen skin tone, hair (colour, dye, style), beard and eye colour now come
+  first in the prompt. Contradicting random parts are dropped (e.g. the origin with a chosen skin tone, "youthful
+  face" with a chosen beard, hair/beard cues of the personality), and the opposite goes into the negative prompt
+  (e.g. "short hair" for long hair). With "Automatic" everything stays exactly as before.
+- Beard by age: a chosen beard only appears from a suitable age – stubble, moustache and sideburns from 16,
+  goatee/chin beard and short full beard from 17, full beard from 18, long full beard from 20, very long full beard
+  from 23. Younger players get the strongest age-appropriate earlier stage (the beard grows when ageing).
+
+
 Version 1.8.8.1
 ---------------
 Interface

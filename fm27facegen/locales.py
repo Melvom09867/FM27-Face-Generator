@@ -144,7 +144,7 @@ STRINGS: dict[str, tuple[str, ...]] = {
     "lbl.dye_color": ("Farbe (bunt)", "Colour (dye)", "Colore", "Couleur", "Color", "Cor", "色", "색상"),
     "lbl.skin_tone": ("Hautfarbe", "Skin tone", "Carnagione", "Teint", "Tono de piel", "Tom de pele", "肌の色", "피부색"),
     "lbl.eye_color": ("Augenfarbe", "Eye colour", "Colore occhi", "Couleur des yeux", "Color de ojos", "Cor dos olhos", "目の色", "눈 색"),
-    "hint.beard": ("'Automatisch' wählt altersgerecht. Ein gewählter Bart wird immer gemalt – auch bei Jugendlichen.", "'Automatic' picks age-appropriately. A chosen beard is always drawn – even for teenagers.", "'Automatico' sceglie in base all'età. Una barba scelta viene sempre disegnata, anche per i ragazzi.", "« Automatique » choisit selon l'âge. Une barbe choisie est toujours dessinée, même pour les ados.", "'Automático' elige según la edad. Una barba elegida se dibuja siempre, también en adolescentes.", "'Automático' escolhe conforme a idade. Uma barba escolhida é sempre desenhada, mesmo em adolescentes.", "「自動」は年齢に合わせて選びます。選んだひげは10代でも必ず描かれます。", "'자동'은 나이에 맞게 선택합니다. 직접 고른 수염은 청소년이라도 항상 그려집니다."),
+    "hint.beard": ("'Automatisch' wählt altersgerecht. Ein gewählter Bart wird ab dem passenden Alter gemalt – jüngere bekommen die altersgerechte Vorstufe.", "'Automatic' picks age-appropriately. A chosen beard is drawn from a suitable age – younger players get the age-appropriate earlier stage.", "'Automatico' sceglie in base all'età. Una barba scelta viene disegnata dall'età adatta – i più giovani ricevono lo stadio precedente adatto all'età.", "« Automatique » choisit selon l'âge. Une barbe choisie est dessinée à partir de l'âge adapté – les plus jeunes reçoivent le stade précédent adapté à leur âge.", "'Automático' elige según la edad. Una barba elegida se dibuja a partir de la edad adecuada; los más jóvenes reciben la etapa previa acorde a su edad.", "'Automático' escolhe conforme a idade. Uma barba escolhida é desenhada a partir da idade adequada – os mais novos recebem a fase anterior adequada à idade.", "「自動」は年齢に合わせて選びます。選んだひげは適した年齢から描かれ、若い選手には年齢に合った手前の段階が描かれます。", "'자동'은 나이에 맞게 선택합니다. 직접 고른 수염은 알맞은 나이부터 그려지며, 더 어린 선수에게는 나이에 맞는 이전 단계가 그려집니다."),
     "lbl.expression": ("Ausdruck", "Expression", "Espressione", "Expression", "Expresión", "Expressão", "表情", "표정"),
     "lbl.clothing": ("Kleidung", "Clothing", "Abbigliamento", "Tenue", "Ropa", "Roupa", "服装", "복장"),
     "lbl.shirt": ("Shirt-Farbe", "Shirt colour", "Colore maglia", "Couleur du maillot", "Color de camiseta", "Cor da camisa", "シャツの色", "셔츠 색상"),
@@ -586,6 +586,7 @@ OPTIONS: dict[str, dict[str, tuple[str, ...]]] = {
         "Bunt gefärbte Spitzen": ("Bunt gefärbte Spitzen", "Coloured tips", "Punte colorate", "Pointes colorées", "Puntas de color", "Pontas coloridas", "毛先カラー", "끝부분 컬러 염색"),
     },
     "dye_color": {
+        "Blond": ("Blond", "Blonde", "Biondo", "Blond", "Rubio", "Loiro", "ブロンド", "금발"),
         "Rot": ("Rot", "Red", "Rosso", "Rouge", "Rojo", "Vermelho", "赤", "빨강"),
         "Pink": ("Pink", "Pink", "Rosa", "Rose", "Rosa", "Rosa", "ピンク", "분홍"),
         "Blau": ("Blau", "Blue", "Blu", "Bleu", "Azul", "Azul", "青", "파랑"),
