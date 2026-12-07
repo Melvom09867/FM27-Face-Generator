@@ -3,6 +3,32 @@ FM27 Face Generator – PatchNotes (Deutsch)
 (English: PatchNotes.txt)
 
 
+Version 1.8.8.1
+---------------
+Oberfläche
+- "Spieler" und "Aussehen" sind jetzt ein Tab "Spieler" mit zwei Spalten nebeneinander (Tabs oben: Spieler,
+  Ausgabe, Setup). Auf kleinen Bildschirmen steht "Aussehen" darunter und der Bereich ist scrollbar.
+- Das Fenster startet maximiert und merkt sich sonst die zuletzt verwendete Größe und Position.
+
+Aussehen – mehr Auswahl
+- Haarfarbe: neu Dunkelblond und Rotblond; "Rot" ist jetzt ein Kupferrot.
+- Neu "Färbung": Keine, Blondierte Oberseite, Platinblond, Blondierte Spitzen, Strähnchen und Bunt gefärbte
+  Spitzen (Farbe wählbar: Rot, Pink, Blau, Grün, Lila, Orange, Silber).
+- Frisuren nach Gruppen sortiert (Kurz, Fade/Undercut, Mittel, Lang, Locken, Geflochten, Sonstiges) mit vielen
+  neuen Frisuren, z. B. Crew Cut, French Crop, Low/High Fade, Slick Back, Tolle, Pompadour, Mullet, Dreadlocks,
+  Irokese, Glatze. Die Gruppen-Überschriften sind nicht auswählbar.
+- Bärte: neu Schnurrbart, Ziegenbart, Kinnbart, Koteletten, Vollbart, Langer und Sehr langer Vollbart. Ein
+  gewählter Bart wird immer gemalt – auch bei Jugendlichen; "Automatisch" bleibt altersgerecht wie bisher.
+- Neu: Hautfarbe (Automatisch + 8 Stufen) und Augenfarbe (Automatisch + 6).
+- Alte Einstellung "Blondiert / gefärbt" wird automatisch zu Färbung "Platinblond".
+- Alle Sprachen außer Deutsch wurden mit KI übersetzt.
+
+Bildqualität
+- Keine grauen Ränder mehr um Haare und Schultern: neue Freistell-KI IS-Net (isnet-general-use, 1024 px statt
+  320 px, wird beim ersten Freistellen einmalig geladen, ca. 171 MB) und Randfarben werden vom Hintergrund
+  befreit. Ist IS-Net (noch) nicht da, wird wie bisher u2net verwendet. Freistellen dauert ca. 3–4 s länger.
+
+
 Version 1.8.8
 -------------
 Installer (FM27-Setup.exe)

@@ -3,6 +3,32 @@ FM27 Face Generator – Patch notes (English)
 (Deutsch: PatchNotes_DE.txt)
 
 
+Version 1.8.8.1
+---------------
+Interface
+- "Player" and "Appearance" are now one "Player" tab with two columns side by side (tabs at the top: Player,
+  Output, Setup). On small screens "Appearance" sits below and the area scrolls.
+- The window starts maximized and otherwise remembers its last size and position.
+
+Appearance – more choice
+- Hair colour: new Dark blonde and Strawberry blonde; "Red" is now a copper red.
+- New "Dye": None, Bleached top, Platinum blonde, Bleached tips, Highlights and Coloured tips (colour selectable:
+  red, pink, blue, green, purple, orange, silver).
+- Hairstyles sorted into groups (short, fade/undercut, medium, long, curls, braided, other) with many new styles,
+  e.g. crew cut, French crop, low/high fade, slick back, quiff, pompadour, mullet, dreadlocks, mohawk, shaved.
+  Group headings cannot be selected.
+- Beards: new moustache, goatee, chin beard, sideburns, full beard, long and very long full beard. A chosen beard
+  is always drawn – even for youth players; "Automatic" stays age-appropriate as before.
+- New: skin tone (automatic + 8 levels) and eye colour (automatic + 6).
+- The old setting "Bleached / dyed" is converted automatically to dye "Platinum blonde".
+- All languages except German were translated with AI.
+
+Image quality
+- No more grey rims around hair and shoulders: new cut-out AI IS-Net (isnet-general-use, 1024 px instead of
+  320 px, downloaded once on the first cut-out, about 171 MB) and edge colours are cleaned of the background.
+  Without IS-Net, u2net is used as before. Cutting out takes about 3–4 s longer.
+
+
 Version 1.8.8
 -------------
 Installer (FM27-Setup.exe)

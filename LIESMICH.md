@@ -147,7 +147,7 @@ Englisch). Rechts-nach-links-Schriften (z. B. Arabisch) zeigt die Oberfläche vo
 ### Einzelne Bilder / ganzer Jahrgang
 
 1. Tab **Spieler**: **Geburtsland** wählen (Tippen filtert die Liste), Alter einstellen (Standard 15–17).
-2. Optional im Tab **Aussehen** Details festlegen, z. B. Shirt in Vereinsfarben.
+2. Optional rechts daneben unter **Aussehen** Details festlegen: Haarfarbe, Färbung, Frisur, Bart, Haut- und Augenfarbe, Shirt in Vereinsfarben …
 3. Unten **Anzahl** eintragen und **„Bilder generieren“** klicken.
 4. Gefällt ein Bild nicht: in der Galerie anklicken → **„Neu würfeln“** (ersetzt die Datei).
 5. Im Spiel das passende PNG per FaceDrop auf den Spieler ziehen – **direkt aus der Galerie** (Vorschaubild
@@ -292,7 +292,7 @@ kommen aus dem FM-Export (Zuordnung über die Spieler-ID im FaceDrop-Namen), **G
 Bildbeschreibung von Forge, der **Hautton** wird gemessen. Ein Fenster zeigt alles mit Quelle (FM / Bild /
 geschätzt) – einfach prüfen, bei Bedarf ändern und **„Weiter – altern“**. Danach gilt das Bild wie ein eigenes.
 
-**Gesichts-Erweiterung (optional, empfohlen für fremde Bilder):** Im Tab **KI** den Haken **„Gesicht beim Altern
+**Gesichts-Erweiterung (optional, empfohlen für fremde Bilder):** Im Tab **Setup** den Haken **„Gesicht beim Altern
 erhalten“** setzen und **„Herunterladen (ca. 1,9 GB)“** klicken (der Forge-Ordner muss eingetragen sein). Danach
 Forge einmal neu starten. Forge bekommt dann beim Altern das Ausgangsgesicht als Vorlage (IP-Adapter FaceID) – die
 Person bleibt deutlich besser erkennbar.
@@ -336,7 +336,7 @@ Tipp: Lass die `generiert.csv` im Bilderordner liegen – sie ist das „Gedäch
 ## Welche Bild-KI wird verwendet?
 
 Die Gesichter erzeugt eine Bild-KI; das Programm schneidet sie danach zu und skaliert auf 250 × 250 px.
-Auswahl im Tab **KI**:
+Auswahl im Tab **Setup**:
 
 | Option | Vorteile | Nachteile |
 |---|---|---|
@@ -348,7 +348,7 @@ zeigt unten die Wartezeit an („Gratis-Limit … noch 30 s“). 20 Bilder dauer
 Das Wasserzeichen „pollinations.ai“, das ohne Key unten rechts ins Bild kommt, schneidet das Programm automatisch weg.
 
 **Schneller mit Key:** Unter *enter.pollinations.ai* einen Key holen (die Bilder kosten dann etwas Guthaben)
-und im Tab *KI* bei „API-Key“ eintragen.
+und im Tab *Setup* bei „API-Key“ eintragen.
 Dann entfallen Wartezeit und Wasserzeichen.
 
 **Lokal:** siehe nächster Abschnitt.
@@ -418,7 +418,7 @@ du musst nichts umstellen.
 2. In Forge im Tab **„Txt2img“** ganz oben in der Leiste bei **„UI“** auf **„xl“** stellen und bei
    **„Checkpoint“** das Modell **RealVisXL** auswählen (einmalig, wird gemerkt).
    Die Tabs „Checkpoint-Fusion“, „Img2img“, „Extras“ usw. brauchst du nicht.
-3. Im FM27 Face Generator: Tab **KI** → Bild-KI **„Lokal: Stable Diffusion WebUI“** wählen.
+3. Im FM27 Face Generator: Tab **Setup** → Bild-KI **„Lokal: Stable Diffusion WebUI“** wählen.
    Größe 1024 px und „keine Pause“ werden automatisch eingestellt.
 4. **„Verbindung testen“** klicken – es sollte „Verbindung OK“ und das Modell RealVisXL erscheinen.
 5. Bilder generieren wie gewohnt. Forge (schwarzes Fenster) muss dabei geöffnet bleiben.
@@ -439,7 +439,7 @@ beide brauchen Grafikspeicher.
 
 ### Forge automatisch mit dem Generator starten
 
-Tab **KI** → bei **„Forge-Ordner“** auf **„…“** klicken und den Forge-Hauptordner wählen (dort liegen `run.bat`
+Tab **Setup** → bei **„Forge-Ordner“** auf **„…“** klicken und den Forge-Hauptordner wählen (dort liegen `run.bat`
 und `update.bat`, z. B. `C:\AI\Forge`). Dann **„Forge mit dem Generator starten und beenden“** anhaken.
 
 - Ab dem nächsten Start läuft Forge **unsichtbar im Hintergrund** hoch (unten steht „Forge startet …“,

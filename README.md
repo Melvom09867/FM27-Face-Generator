@@ -139,7 +139,7 @@ Your created images in the FM folder and FaceDrop are **always** kept.
 ### Single images / a whole intake
 
 1. **Player** tab: choose the **country of birth** (typing filters the list) and set the age (default 15–17).
-2. Optionally set details in the **Look** tab, e.g. a shirt in your club colours.
+2. Optionally set details on the right under **Look**: hair colour, dye, hairstyle, beard, skin and eye colour, a shirt in your club colours …
 3. Enter the **count** at the bottom and click **"Generate images"**.
 4. Don't like an image? Click it in the gallery → **"Re-roll"** (replaces the file).
 5. In the game, drag the matching PNG onto the player with FaceDrop – **straight from the gallery**
@@ -326,7 +326,7 @@ Tip: keep `generiert.csv` in the image folder – it's the "memory" for older im
 ## Which image AI is used?
 
 The faces are created by an image AI; the program then crops them and scales them to 250 × 250 px.
-Choose in the **AI** tab:
+Choose in the **Setup** tab:
 
 | Option | Pros | Cons |
 |---|---|---|
@@ -407,7 +407,7 @@ you don't need to change anything.
 2. In Forge, on the **"Txt2img"** tab, set **"UI"** to **"xl"** in the bar at the very top and choose the
    **RealVisXL** model under **"Checkpoint"** (once – it's remembered).
    You don't need the "Checkpoint Merger", "Img2img", "Extras" etc. tabs.
-3. In the FM27 Face Generator: **AI** tab → image AI **"Local: Stable Diffusion WebUI"**.
+3. In the FM27 Face Generator: **Setup** tab → image AI **"Local: Stable Diffusion WebUI"**.
    Size 1024 px and "no pause" are set automatically.
 4. Click **"Test connection"** – you should see "Connection OK" and the RealVisXL model.
 5. Generate images as usual. Forge (the black window) must stay open.
@@ -428,7 +428,7 @@ both need video memory.
 
 ### Start Forge automatically with the generator
 
-**AI** tab → click **"…"** next to **"Forge folder"** and choose Forge's main folder (where `run.bat` and
+**Setup** tab → click **"…"** next to **"Forge folder"** and choose Forge's main folder (where `run.bat` and
 `update.bat` are, e.g. `C:\AI\Forge`). Then tick **"Start and stop Forge with the generator"**.
 
 - From the next start on, Forge boots **invisibly in the background** (the bottom shows "Forge is starting …",

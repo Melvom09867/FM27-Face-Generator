@@ -72,10 +72,72 @@ def remove_background(img: Image.Image, face: tuple[int, int, int, int] | None) 
         rgb = np.asarray(img.convert("RGB"))
         alpha = _clean_alpha(img, np.asarray(mask).astype(np.float32) / 255.0, face)
         alpha = _close_shirt(alpha, face)
+        rgb, alpha = _decontaminate(rgb, alpha, face)
         out = Image.fromarray(defringe(rgb, alpha, _grey_rim(rgb, alpha, face)), "RGB").convert("RGBA")
         out.putalpha(Image.fromarray((alpha * 255).astype(np.uint8)))
         return out
     return _remove_background_simple(img, face)
+
+
+def _local_background(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    """Hintergrundfarbe an jeder Stelle – auch hinter der Person (aus sicherem Hintergrund 'hineingewischt').
+    Studio-Hintergründe haben Verläufe/Vignetten, deshalb lokal statt einer einzigen Farbe."""
+    h, w = alpha.shape
+    scale = 256 / max(h, w)
+    small = cv2.resize(rgb, (max(8, int(w * scale)), max(8, int(h * scale))), interpolation=cv2.INTER_AREA)
+    sure = cv2.resize((alpha < 0.03).astype(np.float32), (small.shape[1], small.shape[0]),
+                      interpolation=cv2.INTER_AREA) > 0.99
+    if sure.sum() < 50:
+        return np.broadcast_to(np.median(rgb.reshape(-1, 3), axis=0), rgb.shape).astype(np.float32)
+    acc = small.astype(np.float32) * sure[..., None]
+    wsum = sure.astype(np.float32)
+    k = 9
+    for _ in range(6):  # in die Person hineinwachsen lassen
+        num = cv2.blur(acc, (k, k))
+        den = cv2.blur(wsum, (k, k))[..., None]
+        filled = np.where(den > 1e-3, num / np.maximum(den, 1e-3), 0)
+        acc = np.where(wsum[..., None] > 0, acc, filled * (den > 1e-3))
+        wsum = np.maximum(wsum, (den[..., 0] > 1e-3).astype(np.float32))
+        k = k * 2 - 1
+    bg = np.where(wsum[..., None] > 0, acc / np.maximum(wsum[..., None], 1e-3), np.median(small.reshape(-1, 3), 0))
+    return cv2.resize(bg.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+
+
+def _decontaminate(rgb: np.ndarray, alpha: np.ndarray, face) -> tuple[np.ndarray, np.ndarray]:
+    """Grauer Schimmer an halbdurchsichtigen Rändern (Haare, Ohren, Schultern): ein Randpixel ist eine Mischung
+    aus Person und Hintergrund: I = a·F + (1−a)·B. Mit der bekannten Hintergrundfarbe B lässt sich die reine
+    Personenfarbe F zurückrechnen – der Rand behält seine Form, verliert aber das Grau. Sehr schwache Ränder
+    (fast nur Hintergrund) werden ausgeblendet statt als grauer Dunst stehen zu bleiben."""
+    if cv2 is None:
+        return rgb, alpha
+    B = _local_background(rgb, alpha)
+    I = rgb.astype(np.float32)
+    a = alpha.astype(np.float32)
+    # 1) deckende graue Reste am äußeren Rand: Farbe (fast) genau wie der Hintergrund an DIESER Stelle
+    if face is not None:
+        fx, fy, fw, fh = face
+        lab_i = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+        lab_b = cv2.cvtColor(np.clip(B, 0, 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+        dloc = np.linalg.norm(lab_i - lab_b, axis=2)
+        depth = cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 3)
+        outer = (depth > 0) & (depth < fh * 0.2)   # Modell-Maske reicht teils weit über die Haare hinaus
+        outer[min(a.shape[0], fy + int(fh * 1.05)):, :] = False   # nur Kopf (Haare, Ohren) – nie Hals/Trikot
+        protect = _chin_zone(a.shape, face)
+        ix, iy = int(fw * 0.12), int(fh * 0.1)
+        protect[max(fy + iy, 0): fy + fh, max(fx + ix, 0): fx + fw - ix] = True   # Gesicht selbst nie
+        # Farbe praktisch gleich dem Hintergrund an dieser Stelle -> Hintergrund (Strähnen weichen deutlich ab)
+        bgness = np.clip((10.0 - dloc) / 5.0, 0.0, 1.0)
+        bgness = np.where(outer & ~protect, bgness, 0.0)
+        a = a * (1.0 - bgness)
+    # schwache Ränder (a < ~0,25) sind fast reiner Hintergrund -> weg; dazwischen weich hochziehen
+    a2 = np.clip((a - 0.12) / 0.8, 0.0, 1.0)
+    a2 = np.where(a >= 0.92, a, a2)
+    edge = (a2 > 0.0) & (a2 < 0.98)
+    F = (I - (1.0 - a[..., None]) * B) / np.maximum(a[..., None], 0.25)
+    F = np.clip(F, 0, 255)
+    out = I.copy()
+    out[edge] = F[edge]
+    return out.astype(np.uint8), a2
 
 
 def _close_shirt(alpha: np.ndarray, face) -> np.ndarray:

@@ -18,23 +18,72 @@ HAIR_COLORS = {
     "Dunkelbraun": "dark brown",
     "Braun": "brown",
     "Hellbraun": "light brown",
+    "Dunkelblond": "dark blonde",
     "Blond": "blonde",
-    "Rot": "red",
-    "Blondiert / gefärbt": "bleached platinum blonde dyed",
+    "Rotblond": "strawberry blonde",
+    "Rot": "red copper",
+    "Blondiert / gefärbt": "bleached platinum blonde dyed",   # bis 1.8.8 – jetzt unter "Färbung"
+}
+HIDDEN_OPTIONS = {"Blondiert / gefärbt"}   # nur noch für ältere Bilder/Einstellungen, nicht mehr in der Auswahl
+
+# Färbung (neu in 1.8.8.1): getrennt von der Naturfarbe -> z. B. schwarzes Haar mit blondierter Oberseite
+NO_DYE = "Keine"
+HAIR_DYES = {
+    NO_DYE: None,
+    "Blondierte Oberseite": "two-tone hair, bleached blonde top with dark natural sides",
+    "Platinblond": "bleached platinum blonde hair",
+    "Blondierte Spitzen": "bleached blonde frosted tips",
+    "Strähnchen": "blonde highlights streaks",
+    "Bunt gefärbte Spitzen": "{dye} dyed hair tips",
+}
+DYE_COLORS = {
+    "Rot": "bright red",
+    "Pink": "pink",
+    "Blau": "electric blue",
+    "Grün": "green",
+    "Lila": "purple",
+    "Orange": "orange",
+    "Silber": "silver grey",
 }
 
+# Frisuren in Gruppen: Schlüssel mit "#" sind Zwischenüberschriften (nicht auswählbar)
 HAIR_STYLES_MALE = {
     AUTO: None,
+    "#kurz": None,
     "Kurz & ordentlich": "short neat haircut",
     "Buzzcut": "buzz cut",
+    "Crew Cut": "crew cut",
+    "French Crop": "textured french crop with a short fringe",
+    "Seitenscheitel": "classic side part haircut",
+    "#fade": None,
     "Fade": "skin fade haircut with short textured top",
+    "Low Fade": "low fade haircut with textured top",
+    "High Fade": "high skin fade haircut",
+    "Undercut": "undercut with longer hair on top",
+    "Slick Back": "slicked back hair with undercut",
+    "Tolle / Quiff": "voluminous quiff with short sides",
+    "Pompadour": "pompadour hairstyle with faded sides",
+    "#mittel": None,
     "Mittellang / zerzaust": "messy medium-length hair",
     "Mittelscheitel": "curtain haircut with middle part",
+    "Mullet": "modern mullet haircut",
+    "#lang": None,
+    "Schulterlang gewellt": "shoulder-length wavy hair with middle part",
+    "Lang glatt": "long straight hair past the shoulders",
+    "Lang mit Dutt": "long hair tied in a man bun",
+    "#locken": None,
     "Locken": "short curly hair",
     "Afro": "short afro",
-    "Cornrows / Braids": "cornrows",
+    "Afro-Irokese": "afro mohawk with shaved sides",
     "Twists / Dreads": "short twists",
-    "Lang mit Dutt": "long hair tied in a man bun",
+    "#geflochten": None,
+    "Cornrows / Braids": "cornrows",
+    "Dreadlocks": "long dreadlocks",
+    "Dreads zurückgebunden": "dreadlocks tied back",
+    "Braids zurückgebunden": "long braids tied back",
+    "#sonst": None,
+    "Irokese": "mohawk with shaved sides",
+    "Glatze / rasiert": "clean shaved head",
 }
 
 HAIR_STYLES_FEMALE = {
@@ -43,19 +92,65 @@ HAIR_STYLES_FEMALE = {
     "Dutt": "hair in a tight bun",
     "Kurz / Pixie": "short pixie cut",
     "Schulterlang": "shoulder-length hair tucked behind the ears",
+    "Lang offen": "long loose hair",
     "Geflochten": "braided hair",
     "Locken zurückgebunden": "curly hair tied back",
+    "Afro-Puff": "afro puff",
     "Box Braids": "box braids tied back",
+    "Cornrows": "cornrows",
+    "Kurz rasiert": "very short buzz cut",
 }
 
 FACIAL_HAIR = {
     AUTO: None,
     "Glattrasiert": "clean-shaven",
+    "Schnurrbart-Flaum": "faint teenage moustache fuzz",
     "Leichter Bartschatten": "light stubble",
     "Dreitagebart": "short stubble beard",
+    "Schnurrbart": "thick moustache",
+    "Ziegenbart": "goatee",
+    "Kinnbart": "chin beard",
+    "Koteletten": "long sideburns",
     "Kurzer Vollbart": "short trimmed full beard",
-    "Schnurrbart-Flaum": "faint teenage moustache fuzz",
+    "Vollbart": "thick full beard",
+    "Langer Vollbart": "long full beard",
+    "Sehr langer Vollbart": "very long thick bushy beard",
 }
+# Ausdrücklich gewählte (deutliche) Bärte werden betont – sonst lässt das Modell sie bei Jugendlichen weg
+_STRONG_BEARDS = {"Schnurrbart", "Ziegenbart", "Kinnbart", "Koteletten", "Kurzer Vollbart", "Vollbart",
+                  "Langer Vollbart", "Sehr langer Vollbart"}
+
+SKIN_TONES = {
+    AUTO: None,
+    "Sehr hell": "very fair pale skin",
+    "Hell": "fair light skin",
+    "Hell-oliv": "light olive skin",
+    "Oliv": "olive skin",
+    "Hellbraun": "light brown skin",
+    "Braun": "brown skin",
+    "Dunkelbraun": "dark brown skin",
+    "Sehr dunkel": "very dark deep brown skin",
+}
+
+EYE_COLORS = {
+    AUTO: None,
+    "Dunkelbraun": "dark brown eyes",
+    "Braun": "brown eyes",
+    "Haselnuss": "hazel eyes",
+    "Grün": "green eyes",
+    "Blau": "blue eyes",
+    "Grau": "grey eyes",
+}
+
+
+def selectable(options: dict) -> list[str]:
+    """Schlüssel für die Auswahl (ohne versteckte Altwerte)."""
+    return [k for k in options if k not in HIDDEN_OPTIONS]
+
+
+def is_header(key: str) -> bool:
+    return key.startswith("#")
+
 
 EXPRESSIONS = {
     "Neutral (Passfoto)": "neutral serious expression",
@@ -160,8 +255,12 @@ class FaceOptions:
     age_min: int = 15
     age_max: int = 17
     hair_color: str = AUTO
+    hair_dye: str = NO_DYE
+    dye_color: str = "Rot"
     hair_style: str = AUTO
     facial_hair: str = AUTO
+    skin_tone: str = AUTO
+    eye_color: str = AUTO
     expression: str = "Neutral (Passfoto)"
     clothing: str = "Trainingsshirt"
     shirt_color: str = "Zufällig"
@@ -393,7 +492,18 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
     drawn_style = _pick(rng, pools[texture])
     style_map = HAIR_STYLES_FEMALE if gender == "female" else HAIR_STYLES_MALE
     hair_style = style_map.get(opts.hair_style) or drawn_style
-    hair = f"{hair_color} hair, {hair_style}"
+    dye = HAIR_DYES.get(opts.hair_dye)
+    if dye:
+        dye = dye.format(dye=DYE_COLORS.get(opts.dye_color, "bright red"))
+        if opts.hair_dye == "Platinblond":
+            hair = f"({dye}:1.3), {hair_style}"
+        else:
+            hair = f"{hair_color} hair, ({dye}:1.3), {hair_style}"
+    else:
+        hair = f"{hair_color} hair, {hair_style}"
+    if opts.hair_style in style_map and style_map[opts.hair_style] and opts.hair_style not in ("Kurz & ordentlich",):
+        # ausdrücklich gewählte Frisur betonen (seltene Frisuren setzt das Modell sonst ungenau um)
+        hair = hair.replace(hair_style, f"({hair_style}:1.25)")
     if opts.hair_text.strip():
         hair = opts.hair_text.strip()
 
@@ -405,7 +515,8 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
     if gender == "male":
         fixed = FACIAL_HAIR.get(opts.facial_hair)
         if fixed:
-            parts_face.append(fixed)
+            # gewählt = wird umgesetzt, auch bei Jugendlichen ("Automatisch" bleibt altersgerecht)
+            parts_face.append(f"({fixed}:1.35)" if opts.facial_hair in _STRONG_BEARDS else fixed)
         else:
             pool = _facial_hair_pool(age)
             total = sum(pool.values())
@@ -481,6 +592,14 @@ def build_prompt(opts: FaceOptions, seed: int | None = None, age: int | None = N
         if opts.clothing == "Trikot ohne Logo":
             clothing += ", no logos or text"
 
+    skin = SKIN_TONES.get(opts.skin_tone)
+    if skin:
+        # feste Hautfarbe ersetzt die aus der Herkunft (z. B. "light skin") und wird betont
+        eth_text = ", ".join(p for p in eth_text.split(", ") if "skin" not in p)
+        eth_text = ", ".join(x for x in (eth_text, f"({skin}:1.3)") if x)
+    eyes = EYE_COLORS.get(opts.eye_color)
+    if eyes:
+        parts_face.append(f"({eyes}:1.2)")
     who = ", ".join(x for x in (_age_phrase(age, gender), eth_text, origin) if x)
     # Kurz halten: Bild-KIs gewichten den Anfang stärker, lange Prompts "verwässern" Details
     segments = [

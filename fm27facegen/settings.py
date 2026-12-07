@@ -154,11 +154,13 @@ class AppSettings:
     facedrop_dir: str = ""         # FaceDrop-Ordner von Hand gewählt (leer = automatisch erkennen)
     facedrop_cleanup: str = "ask"  # doppelte Bilder nach Übernahme durch FaceDrop: ask / auto / off
     theme: str = "light"           # Oberfläche: light / dark
+    window_maximized: bool = True  # Fenster startet maximiert (sonst letzte Größe/Position)
+    window_geometry: str = ""
     tab_order: list = field(default_factory=lambda: ["new", "folder", "list"])  # Tabs rechts (per Ziehen änderbar)
     language: str = "de"
     ask_language: bool = True  # Sprachauswahl beim Start zeigen
     moved_from: str = ""       # nur für diese Sitzung: Speicherort wurde beim Start verschoben (Hinweis)
-    version: int = 7  # Version der Einstellungen (für automatische Umstellung nach Updates)
+    version: int = 8  # Version der Einstellungen (für automatische Umstellung nach Updates)
 
 
 def _fill(cls, data: dict):
@@ -188,7 +190,8 @@ def load(path: Path | None = None) -> AppSettings:
     for k in ("output_dir", "pattern", "count", "delay", "subfolder_per_country", "overwrite",
               "list_name_mode", "list_parent_mode", "list_gender", "aging_ages", "language", "ask_language",
               "club_presets", "forge_dir", "forge_autostart", "check_updates", "update_prereleases", "skip_version",
-              "facedrop_dir", "facedrop_cleanup", "theme", "tab_order"):
+              "facedrop_dir", "facedrop_cleanup", "theme", "tab_order", "window_maximized",
+              "window_geometry"):
         if k in raw:
             try:
                 setattr(s, k, type(getattr(s, k))(raw[k]))
@@ -215,6 +218,10 @@ def load(path: Path | None = None) -> AppSettings:
         if new is not None and move_output_folder(Path(s.output_dir), new):
             s.moved_from = s.output_dir
             s.output_dir = str(new)
+    if int(raw.get("version", 1) or 1) < 8:
+        # v1.8.8.1: "Blondiert / gefärbt" ist jetzt eine eigene Färbung (Naturfarbe bleibt wählbar)
+        if s.face.hair_color == "Blondiert / gefärbt":
+            s.face.hair_color, s.face.hair_dye = "Automatisch", "Platinblond"
     if int(raw.get("version", 1) or 1) < 7:
         # v1.8.8: Standard-Zuschnitt mit Schultern (nur wenn noch der alte Standard eingestellt war)
         if abs(s.process.zoom - 1.6) < 1e-6 and abs(s.process.face_y - 0.56) < 1e-6:
@@ -222,7 +229,7 @@ def load(path: Path | None = None) -> AppSettings:
     if int(raw.get("version", 1) or 1) < 6:
         # v1.8.7.9: Spielerliste speichert als ID.png (FM ordnet per ID zu), der Name steht im Bild
         s.list_name_mode = "UID"
-    s.version = 7
+    s.version = 8
     return s
 
 

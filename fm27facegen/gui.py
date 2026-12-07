@@ -33,8 +33,9 @@ from .generator import (GeneratedFace, Generator, Job, RenameError, aging_jobs, 
 from .i18n import LANGUAGES, country, ethnicity, get_language, language_label, opt, personality, set_language, t
 from .personality import NONE as NO_PERS, PERSONALITIES, RANDOM as RANDOM_PERS, STRENGTHS, personality_names
 from .playerlist import Player, load_players
-from .prompts import (AUTO, BACKGROUNDS, CLOTHING, EXPRESSIONS, FACIAL_HAIR, GENDERS, HAIR_COLORS,
-                      HAIR_STYLES_FEMALE, HAIR_STYLES_MALE, NO_SECOND, PARENT_MODES, SHIRT_COLORS, SHIRT_PATTERNS)
+from .prompts import (AUTO, BACKGROUNDS, CLOTHING, DYE_COLORS, EXPRESSIONS, EYE_COLORS, FACIAL_HAIR, GENDERS,
+                      HAIR_COLORS, HAIR_DYES, HAIR_STYLES_FEMALE, HAIR_STYLES_MALE, NO_DYE, NO_SECOND, PARENT_MODES,
+                      SHIRT_COLORS, SHIRT_PATTERNS, SKIN_TONES, is_header, selectable)
 from tkinter import simpledialog
 
 FOLDER_MAX = 2000  # so viele Bilder zeigt die Ordner-Galerie höchstens (die neuesten)
@@ -753,6 +754,7 @@ class App(tk.Tk):
         self.minsize(1040, 680)
 
         self.cfg = settings_mod.load()
+        self._restore_window()
         userlang.load_all()  # importierte Sprachen anmelden, bevor die gespeicherte Sprache gesetzt wird
         set_language(self.cfg.language)
         self._style()
@@ -1076,7 +1078,7 @@ class App(tk.Tk):
         self.ocb: dict[str, ttk.Combobox] = {}
         self._olast: dict[str, str] = {}  # letzter gültiger Wert je Auswahlfeld (ungültige Eingabe -> zurück)
         for key in ("country", "second_country", "parent_mode", "ethnicity", "gender", "hair_color", "hair_style",
-                    "facial_hair", "expression", "clothing", "shirt_color", "background", "extra_prompt",
+                    "hair_dye", "dye_color", "skin_tone", "eye_color", "facial_hair", "expression", "clothing", "shirt_color", "background", "extra_prompt",
                     "shirt_color2", "shirt_pattern", "club_preset",
                     "output_dir", "pattern", "backend", "pollinations_url", "pollinations_model",
                     "pollinations_token", "sd_url", "list_name_mode", "list_parent_mode", "aging_ages",
@@ -1120,10 +1122,33 @@ class App(tk.Tk):
         self.backup_btn = ttk.Button(left, text=t("btn.clear_backup0"), style="Danger.TButton",
                                      command=self._clear_backup)
         self.backup_btn.pack(side="bottom", fill="x", pady=(8, 0))
-        nb = self.left_nb = ttk.Notebook(left, width=410)
+        # Spieler + Aussehen in EINEM Tab nebeneinander (wurde im eigenen Tab leicht übersehen). Auf kleinen
+        # Bildschirmen untereinander, dann scrollbar.
+        try:  # Bildschirmbreite in "logischen" Pixeln (Windows-Skalierung 125/150 % berücksichtigen)
+            scale = float(self.tk.call("tk", "scaling")) / (96 / 72)
+        except (tk.TclError, ValueError):
+            scale = 1.0
+        wide = self.winfo_screenwidth() / max(scale, 1.0) >= 1500
+        nb = self.left_nb = ttk.Notebook(left, width=840 if wide else 420)
         nb.pack(fill="both", expand=True)
-        self._build_tab_player(nb)
-        self._build_tab_look(nb)
+        holder = ttk.Frame(nb)
+        nb.add(holder, text=t("tab.player"))
+        both = self._scrollable(holder)
+        col_player = ttk.Frame(both)
+        col_look = ttk.Frame(both)
+        if wide:
+            col_player.grid(row=0, column=0, sticky="nsew")
+            ttk.Separator(both, orient="vertical").grid(row=0, column=1, sticky="ns", padx=4)
+            col_look.grid(row=0, column=2, sticky="nsew")
+            both.columnconfigure(0, weight=1, uniform="cols")
+            both.columnconfigure(2, weight=1, uniform="cols")
+        else:
+            col_player.grid(row=0, column=0, sticky="nsew")
+            ttk.Separator(both).grid(row=1, column=0, sticky="ew", pady=4)
+            col_look.grid(row=2, column=0, sticky="nsew")
+            both.columnconfigure(0, weight=1)
+        self._build_tab_player(col_player)
+        self._build_tab_look(col_look)
         self._build_tab_output(nb)
         self._build_tab_ai(nb)
 
@@ -1143,11 +1168,11 @@ class App(tk.Tk):
         return sorted(COUNTRIES, key=lambda k: country(k).casefold())
 
     # ------------------------------------------------------------------ Tab: Spieler
-    def _build_tab_player(self, nb) -> None:
+    def _build_tab_player(self, parent) -> None:
         v = self.v
-        t_ = ttk.Frame(nb, padding=6)
+        t_ = ttk.Frame(parent, padding=6)
         t_.columnconfigure(1, weight=1)
-        nb.add(t_, text=t("tab.player"))
+        t_.pack(fill="both", expand=True)
         self.country_cb = self._ocombo(t_, "country", self._countries(), country, editable=True)
         self.country_cb.bind("<<ComboboxSelected>>", lambda e: self._update_mix())
         self._row(t_, 0, t("lbl.country"), self.country_cb)
@@ -1198,24 +1223,35 @@ class App(tk.Tk):
         self._row(t_, 16, t("lbl.tattoo"), tf, t("hint.pers_short"))
 
     # ------------------------------------------------------------------ Tab: Aussehen
-    def _build_tab_look(self, nb) -> None:
+    def _build_tab_look(self, parent) -> None:
         v = self.v
-        t_ = ttk.Frame(nb, padding=6)
+        t_ = ttk.Frame(parent, padding=6)
         t_.columnconfigure(1, weight=1)
-        nb.add(t_, text=t("tab.look"))
-        self._row(t_, 0, t("lbl.hair_color"), self._ocombo(t_, "hair_color", HAIR_COLORS, lambda k: opt("hair_color", k)))
-        self.style_cb = self._ocombo(t_, "hair_style", HAIR_STYLES_MALE, lambda k: opt("hair_style", k))
-        self._row(t_, 1, t("lbl.hair_style"), self.style_cb)
+        t_.pack(fill="both", expand=True)
+        ttk.Label(t_, text=t("tab.look"), style="Head.TLabel").grid(row=0, column=0, columnspan=2, sticky="w", padx=8)
+        self._row(t_, 20, t("lbl.hair_color"), self._ocombo(t_, "hair_color", selectable(HAIR_COLORS),
+                                                            lambda k: opt("hair_color", k)))
+        dye_cb = self._ocombo(t_, "hair_dye", HAIR_DYES, lambda k: opt("hair_dye", k))
+        dye_cb.bind("<<ComboboxSelected>>", lambda e: self._update_dye(), add="+")
+        self._row(t_, 21, t("lbl.hair_dye"), dye_cb)
+        self.dye_color_cb = self._ocombo(t_, "dye_color", DYE_COLORS, lambda k: opt("dye_color", k))
+        self._row(t_, 22, t("lbl.dye_color"), self.dye_color_cb)
+        self.style_cb = self._ocombo(t_, "hair_style", HAIR_STYLES_MALE, self._style_label)
+        self._row(t_, 23, t("lbl.hair_style"), self.style_cb)
         self.beard_cb = self._ocombo(t_, "facial_hair", FACIAL_HAIR, lambda k: opt("facial_hair", k))
-        self._row(t_, 2, t("lbl.beard"), self.beard_cb, t("hint.beard"))
-        self._row(t_, 4, t("lbl.expression"), self._ocombo(t_, "expression", EXPRESSIONS, lambda k: opt("expression", k)))
-        self._row(t_, 5, t("lbl.clothing"), self._ocombo(t_, "clothing", CLOTHING, lambda k: opt("clothing", k)))
-        self._row(t_, 6, t("lbl.shirt"), self._ocombo(t_, "shirt_color", SHIRT_COLORS, lambda k: opt("shirt_color", k)))
+        self._row(t_, 24, t("lbl.beard"), self.beard_cb, t("hint.beard"))
+        self._row(t_, 26, t("lbl.skin_tone"), self._ocombo(t_, "skin_tone", SKIN_TONES,
+                                                           lambda k: opt("skin_tone", k) if k != AUTO else opt("_common", k)))
+        self._row(t_, 27, t("lbl.eye_color"), self._ocombo(t_, "eye_color", EYE_COLORS,
+                                                           lambda k: opt("eye_color", k) if k != AUTO else opt("_common", k)))
+        self._row(t_, 28, t("lbl.expression"), self._ocombo(t_, "expression", EXPRESSIONS, lambda k: opt("expression", k)))
+        self._row(t_, 30, t("lbl.clothing"), self._ocombo(t_, "clothing", CLOTHING, lambda k: opt("clothing", k)))
+        self._row(t_, 31, t("lbl.shirt"), self._ocombo(t_, "shirt_color", SHIRT_COLORS, lambda k: opt("shirt_color", k)))
         pat_cb = self._ocombo(t_, "shirt_pattern", SHIRT_PATTERNS, lambda k: opt("shirt_pattern", k))
         pat_cb.bind("<<ComboboxSelected>>", lambda e: self._update_pattern(), add="+")
-        self._row(t_, 7, t("lbl.shirt_pattern"), pat_cb)
+        self._row(t_, 32, t("lbl.shirt_pattern"), pat_cb)
         self.color2_cb = self._ocombo(t_, "shirt_color2", SHIRT_COLORS, lambda k: opt("shirt_color", k))
-        self._row(t_, 8, t("lbl.shirt2"), self.color2_cb)
+        self._row(t_, 33, t("lbl.shirt2"), self.color2_cb)
         cf = ttk.Frame(t_)
         cf.columnconfigure(0, weight=1)
         self.club_cb = ttk.Combobox(cf, textvariable=v["club_preset"], width=28)
@@ -1227,12 +1263,19 @@ class App(tk.Tk):
         ttk.Button(cf, text=t("btn.delete"), command=self._delete_club_preset).grid(row=1, column=1, sticky="ew",
                                                                                  padx=(4, 0), pady=(3, 0))
         cf.columnconfigure(1, weight=1)
-        self._row(t_, 9, t("lbl.club"), cf, t("hint.club"))
-        self._row(t_, 11, t("lbl.background"), self._ocombo(t_, "background", BACKGROUNDS, lambda k: opt("background", k)),
+        self._row(t_, 34, t("lbl.club"), cf, t("hint.club"))
+        self._row(t_, 36, t("lbl.background"), self._ocombo(t_, "background", BACKGROUNDS, lambda k: opt("background", k)),
                   t("hint.background"))
         ttk.Checkbutton(t_, style="Wrap.TCheckbutton", text=t("chk.skin"), variable=v["skin_details"]).grid(
-            row=13, column=0, columnspan=2, sticky="w", padx=8, pady=4)
-        self._row(t_, 14, t("lbl.extra"), ttk.Entry(t_, textvariable=v["extra_prompt"]), t("hint.extra"))
+            row=38, column=0, columnspan=2, sticky="w", padx=8, pady=4)
+        self._row(t_, 39, t("lbl.extra"), ttk.Entry(t_, textvariable=v["extra_prompt"]), t("hint.extra"))
+
+    def _style_label(self, k: str) -> str:
+        return opt("hair_style", k)
+
+    def _update_dye(self) -> None:
+        colored = self._oget("hair_dye", NO_DYE) == "Bunt gefärbte Spitzen"
+        self.dye_color_cb.configure(state="normal" if colored else "disabled")
 
     # ---- Trikot: Muster und Vereins-Vorlagen
     def _update_pattern(self) -> None:
@@ -1978,7 +2021,12 @@ class App(tk.Tk):
         v["gender"].set(f.gender if f.gender in GENDERS else "Männlich")
         v["age_min"].set(f.age_min)
         v["age_max"].set(f.age_max)
-        self._oset("hair_color", f.hair_color if f.hair_color in HAIR_COLORS else AUTO)
+        self._oset("hair_color", f.hair_color if f.hair_color in selectable(HAIR_COLORS) else AUTO)
+        self._oset("hair_dye", f.hair_dye if f.hair_dye in HAIR_DYES else NO_DYE)
+        self._oset("dye_color", f.dye_color if f.dye_color in DYE_COLORS else "Rot")
+        self._oset("skin_tone", f.skin_tone if f.skin_tone in SKIN_TONES else AUTO)
+        self._oset("eye_color", f.eye_color if f.eye_color in EYE_COLORS else AUTO)
+        self._update_dye()
         self._oset("facial_hair", f.facial_hair if f.facial_hair in FACIAL_HAIR else AUTO)
         self._oset("expression", f.expression if f.expression in EXPRESSIONS else next(iter(EXPRESSIONS)))
         self._oset("clothing", f.clothing if f.clothing in CLOTHING else next(iter(CLOTHING)))
@@ -2048,6 +2096,10 @@ class App(tk.Tk):
         f.gender = v["gender"].get() if v["gender"].get() in GENDERS else "Männlich"
         f.age_min, f.age_max = sorted((num("age_min", 15), num("age_max", 17)))
         f.hair_color = self._oget("hair_color", AUTO)
+        f.hair_dye = self._oget("hair_dye", NO_DYE)
+        f.dye_color = self._oget("dye_color", "Rot")
+        f.skin_tone = self._oget("skin_tone", AUTO)
+        f.eye_color = self._oget("eye_color", AUTO)
         f.hair_style = self._oget("hair_style", AUTO)
         f.facial_hair = self._oget("facial_hair", AUTO)
         f.expression = self._oget("expression", next(iter(EXPRESSIONS)))
@@ -2103,8 +2155,9 @@ class App(tk.Tk):
         text = self.v[var].get().strip().casefold()
         with_none = NO_SECOND in keys
         real = [k for k in keys if k != NO_SECOND]
-        starts = [k for k in real if k2l[k].casefold().startswith(text)]
-        contains = [k for k in real if text in k2l[k].casefold() and k not in starts]
+        pickable = [k for k in real if not is_header(k)]   # Zwischenüberschriften sind keine Treffer
+        starts = [k for k in pickable if k2l[k].casefold().startswith(text)]
+        contains = [k for k in pickable if text in k2l[k].casefold() and k not in starts]
         hits = (starts + contains) or real
         cb = self.ocb[var]
         cb["values"] = ([k2l[NO_SECOND]] if with_none else []) + [k2l[k] for k in hits]
@@ -2127,8 +2180,10 @@ class App(tk.Tk):
         elif NO_SECOND in keys and text in ("", "-", "—"):
             key = NO_SECOND
         else:
-            hit = self._best_match([k2l[k] for k in keys if k != NO_SECOND], text)
+            hit = self._best_match([k2l[k] for k in keys if k != NO_SECOND and not is_header(k)], text)
             key = l2k[hit] if hit else None
+        if key is not None and is_header(key):
+            key = prev if prev in k2l else keys[0]   # Überschrift gewählt -> beim alten Wert bleiben
         if key is not None:
             self._oset(var, key)
         else:
@@ -2148,6 +2203,12 @@ class App(tk.Tk):
 
     def _country_selected(self, var: str) -> None:
         key = self._oget(var, None)
+        if key is not None and is_header(key):
+            # Zwischenüberschrift (z. B. "— Fade / Undercut —") angeklickt: nicht auswählbar
+            k2l = self.omap[var][0]
+            prev = self._olast.get(var)
+            self._oset(var, prev if prev in k2l and not is_header(prev) else self.omap[var][2][0])
+            return
         if key is not None:
             self._olast[var] = key
         if var in ("country", "second_country"):
@@ -2162,8 +2223,11 @@ class App(tk.Tk):
         allow_none = NO_SECOND in keys
         if not text and not allow_none and var != "country":
             return  # leeres Feld der Spielerliste bleibt leer
-        if text not in l2k:
-            hit = self._best_match([k2l[k] for k in keys if k != NO_SECOND], text)
+        if text in l2k and is_header(l2k[text]):
+            text = ""
+            self._oset(var, prev if prev in k2l else keys[0])
+        elif text not in l2k:
+            hit = self._best_match([k2l[k] for k in keys if k != NO_SECOND and not is_header(k)], text)
             if hit:
                 self.v[var].set(hit)
             elif allow_none:
@@ -3656,9 +3720,33 @@ class App(tk.Tk):
             open_path(p.image)
 
     # ================================================================== Ende
+    def _restore_window(self) -> None:
+        """Standard: maximiert. Sonst letzte Größe/Position (falls noch auf einem Bildschirm)."""
+        try:
+            if self.cfg.window_maximized:
+                if sys.platform.startswith("win"):
+                    self.state("zoomed")
+                else:
+                    self.attributes("-zoomed", True)
+            elif self.cfg.window_geometry:
+                self.geometry(self.cfg.window_geometry)
+        except tk.TclError:
+            pass
+
+    def _remember_window(self) -> None:
+        try:
+            zoomed = self.state() == "zoomed" or bool(self.attributes("-zoomed") if not sys.platform.startswith("win")
+                                                      else False)
+        except tk.TclError:
+            zoomed = False
+        self.cfg.window_maximized = zoomed
+        if not zoomed:
+            self.cfg.window_geometry = self.geometry()
+
     def _on_close(self) -> None:
         self.fd_stop.set()
         try:
+            self._remember_window()
             self._read_from_ui()
             settings_mod.save(self.cfg)
         finally:

@@ -1,9 +1,10 @@
 """KI-Freistellung (Person vom Hintergrund trennen) für den FM-Cut-out-Look.
 
-Verwendet das Modell ``u2net_human_seg`` (aus dem Open-Source-Projekt rembg, ONNX-Format),
-ausgeführt direkt mit OpenCV – keine zusätzliche Bibliothek nötig.
-Das Modell (~176 MB) wird beim ersten Freistellen einmalig heruntergeladen und unter
-``%APPDATA%\\FM27FaceGenerator\\models`` gespeichert.
+Verwendet das Modell ``IS-Net`` (isnet-general-use, ONNX-Format, über das Open-Source-Projekt rembg), ausgeführt
+direkt mit OpenCV – keine zusätzliche Bibliothek nötig. Es arbeitet mit 1024 px (das frühere u2net_human_seg nur mit
+320 px) und folgt Haaren deshalb viel genauer – das alte Modell legte eine graue "Haube" um den Kopf.
+Das Modell (~170 MB) wird beim ersten Freistellen einmalig heruntergeladen und unter
+``%APPDATA%\\FM27FaceGenerator\\models`` gespeichert. Ist nur das alte Modell vorhanden, wird es weiter genutzt.
 """
 
 from __future__ import annotations
@@ -24,10 +25,12 @@ try:
 except Exception:  # noqa: BLE001
     cv2 = None
 
-MODEL_NAME = "u2net_human_seg.onnx"
-MODEL_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net_human_seg.onnx"
-MODEL_SHA256 = "01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73c"
-MODEL_SIZE_MB = 176
+MODEL_NAME = "isnet-general-use.onnx"
+MODEL_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"
+MODEL_SHA256 = "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"
+MODEL_SIZE_MB = 171
+MODEL_INPUT = 1024
+OLD_MODEL_NAME = "u2net_human_seg.onnx"   # bis 1.8.8: Ersatz, falls IS-Net (noch) fehlt
 
 _net = None
 _lock = threading.Lock()
@@ -44,7 +47,7 @@ def model_path() -> Path:
 
 
 def model_available() -> bool:
-    return model_path().exists()
+    return model_path().exists() or (models_dir() / OLD_MODEL_NAME).exists()
 
 
 def _sha256(path: Path) -> str:
@@ -60,6 +63,8 @@ def ensure_model(status: Callable[[str], None] | None = None) -> bool:
     path = model_path()
     if path.exists():
         return True
+    global _net
+    _net = None  # nach dem Download das neue Modell laden (statt eines evtl. geladenen alten)
     import requests  # erst hier, damit die Bildverarbeitung auch ohne Netzwerk-Import läuft
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -87,11 +92,17 @@ def ensure_model(status: Callable[[str], None] | None = None) -> bool:
         return False
 
 
+_net_kind = ""
+
+
 def _get_net():
-    global _net
+    global _net, _net_kind
     with _lock:
-        if _net is None and cv2 is not None and model_available():
-            _net = cv2.dnn.readNetFromONNX(str(model_path()))
+        if _net is None and cv2 is not None:
+            if model_path().exists():
+                _net, _net_kind = cv2.dnn.readNetFromONNX(str(model_path())), "isnet"
+            elif (models_dir() / OLD_MODEL_NAME).exists():
+                _net, _net_kind = cv2.dnn.readNetFromONNX(str(models_dir() / OLD_MODEL_NAME)), "u2net"
         return _net
 
 
@@ -101,12 +112,20 @@ def person_mask(img: Image.Image) -> Image.Image | None:
     if net is None:
         return None
     rgb = img.convert("RGB")
-    a = np.asarray(rgb.resize((320, 320), Image.Resampling.BICUBIC)).astype(np.float32) / 255.0
-    a = (a - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
+    if _net_kind == "isnet":
+        a = np.asarray(rgb.resize((MODEL_INPUT, MODEL_INPUT), Image.Resampling.BILINEAR)).astype(np.float32) / 255.0
+        a = a - 0.5                      # IS-Net: Mittelwert 0,5 / Streuung 1
+    else:
+        a = np.asarray(rgb.resize((320, 320), Image.Resampling.BICUBIC)).astype(np.float32) / 255.0
+        a = (a - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
     blob = a.transpose(2, 0, 1)[None].astype(np.float32)
     with _lock:  # cv2.dnn-Netze sind nicht thread-sicher
         net.setInput(blob)
-        out = net.forward()
+        if _net_kind == "isnet":
+            # mehrere Ausgänge (Zwischenstufen) – der erste ist die fertige Maske
+            out = net.forward(net.getUnconnectedOutLayersNames()[0])
+        else:
+            out = net.forward()
     pred = out.reshape(out.shape[-2], out.shape[-1])
     pred = (pred - pred.min()) / (pred.max() - pred.min() + 1e-8)
     # Kanten straffen: Halbtransparenz nur in einem schmalen Übergang behalten
