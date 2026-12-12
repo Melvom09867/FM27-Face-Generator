@@ -524,8 +524,8 @@ Lightning) aktiv haben, „Generier-Größe“ 1024 oder 896. Die Pause zwischen
 
 | Problem | Lösung |
 |---|---|
-| Lange Wartezeit zwischen den Bildern | Normal ohne Key (Gratis-Limit 45 s). Für mehr Tempo: API-Key eintragen (Tab KI) |
-| „Pollinations hat die Anfrage abgelehnt“ (HTTP 401/403) | API-Key im Tab KI prüfen bzw. eintragen |
+| Lange Wartezeit zwischen den Bildern | Normal ohne Key (Gratis-Limit 45 s). Für mehr Tempo: API-Key eintragen (Tab Setup) |
+| „Pollinations hat die Anfrage abgelehnt“ (HTTP 401/403) | API-Key im Tab Setup prüfen bzw. eintragen |
 | Merkmale (z. B. Tattoo) fehlen im Bild | Ausprägung „Deutlich“ wählen oder „Neu würfeln“ – die KI setzt nicht jedes Detail jedes Mal um. Zuverlässiger: ein Tattoo-LoRA (Dateiname mit „tattoo“) in Forges `models\\Lora` legen, es wird automatisch genutzt |
 | „Lokale Stable-Diffusion-WebUI nicht erreichbar“ | WebUI läuft nicht oder wurde ohne `--api` gestartet; Adresse prüfen |
 | Gesicht nicht mittig | Zoom/Gesichtshöhe im Tab Ausgabe anpassen oder „Neu würfeln“ |

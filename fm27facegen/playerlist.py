@@ -156,22 +156,57 @@ def _parse_age(text: str) -> int | None:
     return age if 10 <= age <= 50 else None
 
 
+def _roles_for(header: list[str], reverse: bool = False) -> dict[str, int]:
+    r: dict[str, int] = {}
+    n = len(header)
+    cells = list(enumerate(header))
+    if reverse:
+        # Überschriften rückwärts gelesen: Spalte i gehört zur Überschrift n-1-i
+        cells = [(n - 1 - col, cell) for col, cell in reversed(cells)]
+    for col, cell in cells:
+        role = _column_role(cell)
+        if role and role not in r:
+            r[role] = col
+    return r
+
+
+def _fits(rows: list[list[str]], roles: dict[str, int]) -> int:
+    """Wie gut passen die Werte zu den Spalten? (Nation = bekanntes Land, Alter = Zahl, Name = Text)"""
+    def get(row: list[str], role: str) -> str:
+        col = roles.get(role)
+        return row[col].strip() if col is not None and col < len(row) else ""
+    score = 0
+    for row in rows[:40]:
+        name = get(row, "name")
+        if name and re.search(r"[^\W\d_]", name) and not re.search(r"[€$£]|\d", name):
+            score += 1
+        if "nat" in roles and resolve_country(get(row, "nat")):
+            score += 2
+        if "age" in roles and re.fullmatch(r"\d{1,2}", get(row, "age")) and _parse_age(get(row, "age")):
+            score += 1
+        if "pers" in roles and get(row, "pers") and resolve_personality(get(row, "pers")):
+            score += 1
+    return score
+
+
 def parse_players(text: str, suffix: str = ".csv") -> tuple[list[Player], list[str]]:
     rows = _rows_from_text(text, suffix.lower())
     warnings: list[str] = []
 
     header_idx, roles = None, {}
     for i, row in enumerate(rows[:30]):
-        r = {}
-        for col, cell in enumerate(row):
-            role = _column_role(cell)
-            if role and role not in r:
-                r[role] = col
+        r = _roles_for(row)
         if "name" in r and ("nat" in r or "age" in r):
             header_idx, roles = i, r
             break
     if header_idx is None:
         return [], [t("pl.no_header")]
+    # FM27 Exporter (Dez. 2026): bei manchen Ansichten (z. B. "First Team") stehen die Überschriften in
+    # umgekehrter Reihenfolge zu den Werten. Beide Lesarten prüfen und die passende nehmen.
+    data = [r for r in rows[header_idx + 1:] if any(c.strip() for c in r)]
+    rev = _roles_for(rows[header_idx], reverse=True)
+    if "name" in rev and _fits(data, rev) > _fits(data, roles):
+        roles = rev
     if "nat" not in roles:
         warnings.append(t("pl.no_nat"))
     if "age" not in roles:

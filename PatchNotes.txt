@@ -3,6 +3,15 @@ FM27 Face Generator – Patch notes (English)
 (Deutsch: PatchNotes_DE.txt)
 
 
+Version 1.8.8.3
+---------------
+- Player list: for some views (e.g. "First Team") the FM27 Exporter writes the column headers in reverse order
+  to the values. The personality ended up in the name and money amounts in the country ("Unknown countries:
+  450K €"). The generator now detects this itself and assigns the columns correctly – for CSV, HTML and RTF.
+  Exports in the normal order are read as before.
+- Guide: two places still named the old "AI" tab instead of "Setup".
+
+
 Version 1.8.8.2
 ---------------
 Fixes after testing 1.8.8.1

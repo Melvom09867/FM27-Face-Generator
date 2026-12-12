@@ -3,6 +3,15 @@ FM27 Face Generator – PatchNotes (Deutsch)
 (English: PatchNotes.txt)
 
 
+Version 1.8.8.3
+---------------
+- Spielerliste: Der FM27 Exporter schreibt bei manchen Ansichten (z. B. "First Team") die Spaltenüberschriften
+  in umgekehrter Reihenfolge zu den Werten. Dadurch standen Persönlichkeit im Namen und Geldbeträge im Land
+  ("Unbekannte Länder: 450K €"). Der Generator erkennt das jetzt selbst und liest die Spalten richtig zu –
+  bei CSV, HTML und RTF. Richtig herum gespeicherte Exporte bleiben unverändert.
+- Anleitung: zwei Stellen nannten noch den alten Tab "KI" statt "Setup".
+
+
 Version 1.8.8.2
 ---------------
 Nachbesserungen nach dem Test von 1.8.8.1

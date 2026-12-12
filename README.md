@@ -284,7 +284,7 @@ analysed first: **age, nationality, 2nd nationality and personality** from the F
 in the FaceDrop file name), **gender and hair** from Forge's image description, **skin tone** measured. A window
 shows everything with its source – check, change if needed and click **"Continue – age"**.
 
-**Face extension (optional):** AI tab → tick **"Keep the face when ageing"** and click **"Download (approx.
+**Face extension (optional):** Setup tab → tick **"Keep the face when ageing"** and click **"Download (approx.
 1.9 GB)"** (the Forge folder must be set). Restart Forge once. Forge then gets the base face as a reference
 (IP-Adapter FaceID) and the person stays much more recognisable.
 
@@ -514,8 +514,8 @@ Lightning), "Generation size" 1024 or 896. The pause between images now only app
 
 | Problem | Solution |
 |---|---|
-| Long waiting time between images | Normal without a key (free limit 45 s). For more speed: enter an API key (AI tab) |
-| "Pollinations rejected the request" (HTTP 401/403) | Check or enter the API key in the AI tab |
+| Long waiting time between images | Normal without a key (free limit 45 s). For more speed: enter an API key (Setup tab) |
+| "Pollinations rejected the request" (HTTP 401/403) | Check or enter the API key in the Setup tab |
 | Features (e.g. tattoo) missing from the image | Choose intensity "Strong" or "Re-roll" – the AI doesn't render every detail every time. More reliable: put a tattoo LoRA (file name containing "tattoo") into Forge's `models\\Lora`, it is used automatically |
 | "Local Stable Diffusion WebUI not reachable" | WebUI isn't running or was started without `--api`; check the address |
 | Face not centred | Adjust zoom/face height in the Output tab or "Re-roll" |
